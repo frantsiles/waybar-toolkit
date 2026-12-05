@@ -153,43 +153,51 @@ class MonitorWindow(Gtk.Window):
         main_box.append(self._canvas)
 
         # --- Toolbar: Identify + Swap ---
-        toolbar = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, spacing=8, margin_start=12,
-            margin_end=12, margin_top=8, margin_bottom=8,
+        # Two groups in a FlowBox so the toolbar wraps on narrow (tiled)
+        # windows instead of forcing a minimum width wider than the window.
+        toolbar = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            homogeneous=False,
+            column_spacing=8,
+            row_spacing=8,
+            max_children_per_line=2,
+            margin_start=12,
+            margin_end=12,
+            margin_top=8,
+            margin_bottom=8,
         )
         main_box.append(toolbar)
+
+        actions_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        toolbar.append(actions_box)
 
         identify_btn = Gtk.Button(label="⬜ Identify")
         identify_btn.add_css_class("action-button")
         identify_btn.add_css_class("identify-button")
         identify_btn.connect("clicked", self._on_identify)
-        toolbar.append(identify_btn)
+        actions_box.append(identify_btn)
 
         swap_left_btn = Gtk.Button(label="◀ Move Left")
         swap_left_btn.add_css_class("action-button")
         swap_left_btn.add_css_class("swap-button")
         swap_left_btn.connect("clicked", self._on_swap_left)
-        toolbar.append(swap_left_btn)
+        actions_box.append(swap_left_btn)
 
         swap_right_btn = Gtk.Button(label="Move Right ▶")
         swap_right_btn.add_css_class("action-button")
         swap_right_btn.add_css_class("swap-button")
         swap_right_btn.connect("clicked", self._on_swap_right)
-        toolbar.append(swap_right_btn)
+        actions_box.append(swap_right_btn)
 
         refresh_btn = Gtk.Button(label="↻ Refresh")
         refresh_btn.add_css_class("action-button")
         refresh_btn.add_css_class("identify-button")
         refresh_btn.connect("clicked", lambda *_: self._load_monitors())
-        toolbar.append(refresh_btn)
-
-        # Spacer
-        spacer = Gtk.Box()
-        spacer.set_hexpand(True)
-        toolbar.append(spacer)
+        actions_box.append(refresh_btn)
 
         # Profile dropdown
         profile_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        profile_box.set_halign(Gtk.Align.END)
         profile_label = Gtk.Label(label="Profile:")
         profile_label.add_css_class("info-label")
         profile_box.append(profile_label)

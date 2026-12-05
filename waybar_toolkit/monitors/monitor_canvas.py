@@ -11,9 +11,9 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 from waybar_toolkit.monitors.backend import Monitor  # noqa: E402
+from waybar_toolkit.monitors.layout import fit_rects  # noqa: E402
 
 CANVAS_PADDING = 40
-MIN_RECT_WIDTH = 120
 
 # Fallback colors (used when theme colors are unavailable)
 _FALLBACKS = {
@@ -184,7 +184,7 @@ class MonitorCanvas(Gtk.DrawingArea):
         dragged_center_x = rx + rw / 2 + self._drag_offset_x
 
         # Check if dragged center crossed into another monitor's area
-        for i, (ox, oy, ow, oh) in enumerate(self._rects):
+        for i, (ox, _oy, ow, _oh) in enumerate(self._rects):
             if i == self._drag_index:
                 continue
             # Swap if dragged center passes the other monitor's center
@@ -243,40 +243,8 @@ class MonitorCanvas(Gtk.DrawingArea):
             cr.show_text("No monitors detected")
             return
 
-        # Calculate scale to fit all monitors in the canvas
-        sorted_mons = sorted(self._monitors, key=lambda m: m.x)
-
-        # Total virtual desktop size
-        max_x = max(m.x + m.scaled_width for m in sorted_mons)
-        max_y = max(m.y + m.scaled_height for m in sorted_mons)
-
-        available_w = width - CANVAS_PADDING * 2
-        available_h = height - CANVAS_PADDING * 2
-
-        scale_x = available_w / max(max_x, 1)
-        scale_y = available_h / max(max_y, 1)
-        scale = min(scale_x, scale_y)
-
-        # Ensure minimum rectangle width
-        if scale * min(m.scaled_width for m in sorted_mons) < MIN_RECT_WIDTH:
-            scale = MIN_RECT_WIDTH / min(m.scaled_width for m in sorted_mons)
-
-        # Center the layout
-        total_w = max_x * scale
-        total_h = max_y * scale
-        offset_x = (width - total_w) / 2
-        offset_y = (height - total_h) / 2
-
-        self._rects = []
-
-        # First pass: compute rects (needed for drag drop zone detection)
-        self._rects = []
-        for i, mon in enumerate(self._monitors):
-            rx = offset_x + mon.x * scale
-            ry = offset_y + mon.y * scale
-            rw = mon.scaled_width * scale
-            rh = mon.scaled_height * scale
-            self._rects.append((rx, ry, rw, rh))
+        # Scale and center the whole layout so it always fits the canvas
+        self._rects = fit_rects(self._monitors, width, height, CANVAS_PADDING)
 
         # Draw non-dragged monitors first, then the dragged one on top
         draw_order = list(range(len(self._monitors)))
