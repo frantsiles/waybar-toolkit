@@ -9,7 +9,6 @@ import pytest
 
 from waybar_toolkit.waybar.config_backend import WaybarConfig, WaybarConfigError
 
-
 # ------------------------------------------------------------------
 # Parsing
 # ------------------------------------------------------------------
@@ -128,7 +127,7 @@ def test_save_is_atomic_on_error(tmp_path: Path) -> None:
     # Make parent read-only to force failure
     config.parent.chmod(0o555)
     try:
-        with pytest.raises(Exception):
+        with pytest.raises(OSError):
             cfg.save()
         tmps = list(tmp_path.glob("*.tmp"))
         assert tmps == [], f"Leaked tmp files: {tmps}"
@@ -189,3 +188,60 @@ def test_list_backups_sorted_newest_first(tmp_path: Path) -> None:
     backups = cfg.list_backups()
     assert backups[0] == b2
     assert backups[1] == b1
+
+
+# ------------------------------------------------------------------
+# Trailing commas inside strings / symlinked configs
+# ------------------------------------------------------------------
+
+
+def test_trailing_comma_removal_keeps_string_contents(tmp_path: Path) -> None:
+    config = tmp_path / "config.jsonc"
+    config.write_text(
+        '{"format": "a, ]", "other": "b,}", "modules-left": ["x", /* c */ ],}',
+        encoding="utf-8",
+    )
+    cfg = WaybarConfig(config)
+    cfg.save()
+    data = json.loads(config.read_text(encoding="utf-8"))
+    assert data["format"] == "a, ]"
+    assert data["other"] == "b,}"
+    assert data["modules-left"] == ["x"]
+
+
+def test_save_through_symlink_keeps_link_and_mode(tmp_path: Path) -> None:
+    dotfiles = tmp_path / "dotfiles"
+    dotfiles.mkdir()
+    real = dotfiles / "config.jsonc"
+    real.write_text('{"modules-left": ["clock"]}', encoding="utf-8")
+    real.chmod(0o640)
+    waybar_dir = tmp_path / "waybar"
+    waybar_dir.mkdir()
+    link = waybar_dir / "config.jsonc"
+    link.symlink_to(real)
+
+    cfg = WaybarConfig(link)
+    cfg.set_modules("modules-left", ["cpu"])
+    cfg.save()
+
+    assert link.is_symlink()
+    assert link.resolve() == real.resolve()
+    assert json.loads(real.read_text(encoding="utf-8"))["modules-left"] == ["cpu"]
+    assert (real.stat().st_mode & 0o777) == 0o640
+    assert list(dotfiles.glob("*.tmp")) == []
+
+
+def test_restore_backup_through_symlink_keeps_link(tmp_path: Path) -> None:
+    real = tmp_path / "real.jsonc"
+    real.write_text('{"modules-left": ["clock"]}', encoding="utf-8")
+    link = tmp_path / "config.jsonc"
+    link.symlink_to(real)
+
+    cfg = WaybarConfig(link)
+    backup = cfg.save()
+    cfg.set_modules("modules-left", ["cpu"])
+    cfg.save()
+    cfg.restore_backup(backup)
+
+    assert link.is_symlink()
+    assert cfg.get_modules("modules-left") == ["clock"]

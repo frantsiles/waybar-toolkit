@@ -1,27 +1,32 @@
 """Monitor Manager window — view, identify, and configure monitors."""
 
 from __future__ import annotations
+
 import logging
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib  # noqa: E402
-from waybar_toolkit.monitors.backend import (
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from waybar_toolkit.monitors.backend import (  # noqa: E402
     Monitor,
     MonitorApplyError,
     MonitorBackend,
     MonitorBackendError,
     MonitorBackendUnavailableError,
     MonitorDetectionError,
-    MonitorMode,
 )
-from waybar_toolkit.monitors.brightness import BrightnessBackend
-from waybar_toolkit.monitors.monitor_canvas import MonitorCanvas
-from waybar_toolkit.monitors.identify import show_identify
-from waybar_toolkit.monitors.profiles import ProfileManager
-from waybar_toolkit.monitors.info import MonitorInfoPanel
-
+from waybar_toolkit.monitors.brightness import BrightnessBackend  # noqa: E402
+from waybar_toolkit.monitors.identify import show_identify  # noqa: E402
+from waybar_toolkit.monitors.info import MonitorInfoPanel  # noqa: E402
+from waybar_toolkit.monitors.monitor_canvas import MonitorCanvas  # noqa: E402
+from waybar_toolkit.monitors.profiles import ProfileManager  # noqa: E402
+from waybar_toolkit.utils.background import (  # noqa: E402
+    CoalescingWorker,
+    LatestRequest,
+    run_in_background,
+)
 
 CSS = """
 .monitor-window {
@@ -119,6 +124,13 @@ class MonitorWindow(Gtk.Window):
         self._monitors: list[Monitor] = []
         self._profiles = ProfileManager()
         self._debounce_ids: dict[str, int] = {}  # key -> GLib source id
+        # ddcutil calls take 0.5–2 s: run them off the main thread.
+        self._brightness_read = LatestRequest()
+        self._brightness_writer = CoalescingWorker(
+            self._write_brightness_value,
+            self._on_brightness_written,
+            GLib.idle_add,
+        )
 
         # Load CSS
         css_provider = Gtk.CssProvider()
@@ -272,6 +284,8 @@ class MonitorWindow(Gtk.Window):
 
     def _update_controls(self, index: int) -> None:
         """Rebuild controls panel for the selected monitor."""
+        # Drop results of brightness reads started for the previous panel.
+        self._brightness_read.invalidate()
         # Clear existing
         child = self._controls_box.get_first_child()
         while child:
@@ -377,27 +391,73 @@ class MonitorWindow(Gtk.Window):
         section_title.set_halign(Gtk.Align.START)
         section.append(section_title)
 
+        loading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        spinner = Gtk.Spinner()
+        spinner.start()
+        loading_label = Gtk.Label(label="Reading current values…")
+        loading_label.add_css_class("brightness-unsupported")
+        loading.append(spinner)
+        loading.append(loading_label)
+        section.append(loading)
+
+        token = self._brightness_read.begin()
+        name = mon.name
+
+        def _read() -> tuple[int | None, int | None]:
+            brightness = (
+                self._brightness.get_brightness(name) if has_brightness else None
+            )
+            contrast = (
+                self._brightness.get_contrast(name) if has_contrast else None
+            )
+            return brightness, contrast
+
+        run_in_background(
+            _read,
+            lambda values: self._on_brightness_read(
+                token, section, loading, name, has_brightness, has_contrast, values
+            ),
+            GLib.idle_add,
+        )
+
+    def _on_brightness_read(
+        self,
+        token: int,
+        section: Gtk.Box,
+        loading: Gtk.Box,
+        monitor_name: str,
+        has_brightness: bool,
+        has_contrast: bool,
+        values: tuple[int | None, int | None],
+    ) -> bool:
+        """Populate brightness/contrast sliders once the worker returns."""
+        # The user switched monitor (or controls were rebuilt) meanwhile.
+        if not self._brightness_read.is_current(token):
+            return GLib.SOURCE_REMOVE
+
+        brightness, contrast = values
+        section.remove(loading)
+
         if has_brightness:
-            brightness = self._brightness.get_brightness(mon.name)
             section.append(
                 self._make_slider_row(
                     "Brightness",
                     brightness if brightness is not None else 50,
-                    mon.name,
+                    monitor_name,
                     "brightness",
                 )
             )
 
         if has_contrast:
-            contrast = self._brightness.get_contrast(mon.name)
             section.append(
                 self._make_slider_row(
                     "Contrast",
                     contrast if contrast is not None else 50,
-                    mon.name,
+                    monitor_name,
                     "contrast",
                 )
             )
+        return GLib.SOURCE_REMOVE
 
     def _make_slider_row(
         self, label_text: str, value: int, monitor_name: str, prop: str
@@ -471,18 +531,26 @@ class MonitorWindow(Gtk.Window):
         """Apply the brightness/contrast value (called after debounce)."""
         key = f"{monitor_name}:{prop}"
         self._debounce_ids.pop(key, None)
+        self._brightness_writer.submit((monitor_name, prop), value)
+        return False  # Don't repeat
 
+    def _write_brightness_value(self, key: tuple[str, str], value: int) -> bool:
+        """Worker thread: run the (slow) brightness/contrast setter."""
+        monitor_name, prop = key
         if prop == "brightness":
-            ok = self._brightness.set_brightness(monitor_name, value)
-        else:
-            ok = self._brightness.set_contrast(monitor_name, value)
+            return self._brightness.set_brightness(monitor_name, value)
+        return self._brightness.set_contrast(monitor_name, value)
 
+    def _on_brightness_written(
+        self, key: tuple[str, str], value: int, ok: bool
+    ) -> bool:
+        """Main thread: report the result of a background write."""
+        _monitor_name, prop = key
         if ok:
             self._set_status(f"{prop.title()} → {value}%")
         else:
             self._set_status(f"✘ Failed to set {prop}")
-
-        return False  # Don't repeat
+        return GLib.SOURCE_REMOVE
 
     # ------------------------------------------------------------------
     # Event handlers

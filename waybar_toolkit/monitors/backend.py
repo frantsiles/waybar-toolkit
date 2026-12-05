@@ -9,8 +9,6 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import dataclass, field
-from typing import List
-from .gpu_backend import GPUBackend # Import the new GPU backend
 
 from waybar_toolkit.utils.compositor import Compositor, detect_compositor, has_command
 
@@ -76,14 +74,21 @@ class Monitor:
         return self.name
 
     @property
+    def is_rotated(self) -> bool:
+        """True for 90°/270° transforms (plain or flipped), which swap axes."""
+        return self.transform in (1, 3, 5, 7)
+
+    @property
     def scaled_width(self) -> int:
-        """Effective width after scale is applied."""
-        return int(self.width / self.scale)
+        """Effective layout width after scale and rotation are applied."""
+        size = self.height if self.is_rotated else self.width
+        return int(size / self.scale)
 
     @property
     def scaled_height(self) -> int:
-        """Effective height after scale is applied."""
-        return int(self.height / self.scale)
+        """Effective layout height after scale and rotation are applied."""
+        size = self.width if self.is_rotated else self.height
+        return int(size / self.scale)
 
     @property
     def current_mode(self) -> MonitorMode:
@@ -359,7 +364,6 @@ class MonitorBackend:
 
     def __init__(self) -> None:
         self.compositor = detect_compositor()
-        self.gpu_backend = GPUBackend()
 
     def get_monitors(self) -> list[Monitor]:
         """Get list of connected monitors."""
@@ -371,10 +375,6 @@ class MonitorBackend:
             "No supported monitor backend found. "
             "Install hyprctl (Hyprland) or wlr-randr."
         )
-
-    def get_gpu_info(self) -> dict:
-        """Retrieves comprehensive GPU information."""
-        return self.gpu_backend.get_gpu_info()
 
     def apply(self, monitor: Monitor) -> None:
         """Apply configuration for a single monitor."""
@@ -398,25 +398,72 @@ class MonitorBackend:
     def swap_positions(
         self, monitors: list[Monitor], idx_a: int, idx_b: int
     ) -> list[Monitor]:
-        """Swap the positions of two monitors and recalculate X coords.
+        """Swap the positions of two monitors, keeping the layout coherent.
 
-        Returns the updated list sorted by X position.
+        The swap happens along the axis that separates the two monitors:
+        side-by-side monitors trade places horizontally (each keeps its own
+        Y), stacked monitors trade places vertically (each keeps its own X).
+        The span the pair occupies, and the gap between them, is preserved,
+        so monitors outside that span do not move and no overlap or gap is
+        introduced. Monitors lying strictly between the pair shift by the
+        size difference of the swapped monitors.
+
+        Monitors are mutated in place (identity is preserved). Returns the
+        list sorted by (X, Y) position.
         """
         a, b = monitors[idx_a], monitors[idx_b]
+        if a is b:
+            return sorted(monitors, key=lambda m: (m.x, m.y))
 
-        # Swap X positions: place them side by side in swapped order
-        # Sort all monitors by X, find which is left/right, then swap
-        sorted_mons = sorted(monitors, key=lambda m: m.x)
+        def _apart(start_a: int, len_a: int, start_b: int, len_b: int) -> bool:
+            return start_a + len_a <= start_b or start_b + len_b <= start_a
 
-        # Recalculate positions left to right
-        pos_a, pos_b = a.x, b.x
-        a.x, b.x = pos_b, pos_a
+        if _apart(a.x, a.scaled_width, b.x, b.scaled_width):
+            self._swap_along_axis(monitors, a, b, horizontal=True)
+        elif _apart(a.y, a.scaled_height, b.y, b.scaled_height):
+            self._swap_along_axis(monitors, a, b, horizontal=False)
+        else:
+            # Overlapping rectangles: no clear axis, exchange origins.
+            a.x, b.x = b.x, a.x
+            a.y, b.y = b.y, a.y
 
-        # If they were adjacent, recalc to avoid overlap
-        sorted_mons = sorted(monitors, key=lambda m: m.x)
-        x_cursor = 0
-        for mon in sorted_mons:
-            mon.x = x_cursor
-            x_cursor += mon.scaled_width
+        return sorted(monitors, key=lambda m: (m.x, m.y))
 
-        return sorted_mons
+    @staticmethod
+    def _swap_along_axis(
+        monitors: list[Monitor], a: Monitor, b: Monitor, horizontal: bool
+    ) -> None:
+        """Swap two non-overlapping monitors along one axis, in place."""
+        pos_attr = "x" if horizontal else "y"
+        size_attr = "scaled_width" if horizontal else "scaled_height"
+
+        def pos(m: Monitor) -> int:
+            return getattr(m, pos_attr)
+
+        def size(m: Monitor) -> int:
+            return getattr(m, size_attr)
+
+        first, second = (a, b) if pos(a) <= pos(b) else (b, a)
+        start = pos(first)
+        gap_start = start + size(first)
+        gap_end = pos(second)
+
+        # Monitors fully inside the gap between the pair shift by the
+        # difference in size so they stay attached to their neighbours.
+        between = [
+            m
+            for m in monitors
+            if m is not a
+            and m is not b
+            and pos(m) >= gap_start
+            and pos(m) + size(m) <= gap_end
+        ]
+        delta = size(second) - size(first)
+
+        new_second_pos = start
+        new_first_pos = gap_end + delta
+
+        for m in between:
+            setattr(m, pos_attr, pos(m) + delta)
+        setattr(second, pos_attr, new_second_pos)
+        setattr(first, pos_attr, new_first_pos)
