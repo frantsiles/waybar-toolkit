@@ -1,5 +1,16 @@
 # Changelog
 ## [Unreleased]
+
+### Fixed
+- Monitor swap now exchanges the two monitors along the axis that separates them, so vertical stacks stay vertical and horizontal rows keep their spans, without overlaps or gaps.
+- Monitor layout sizes now account for 90°/270° rotation (width and height swap).
+- Brightness/contrast reads and writes (`ddcutil`) run in a background thread, so the Monitor Manager no longer freezes; results for a previously selected monitor are discarded.
+- Saving or restoring a Waybar config that is a symlink (e.g. stow-managed dotfiles) now writes to the link target instead of replacing the link, and keeps the original file mode.
+- Trailing-comma removal in JSONC configs no longer alters string values such as `"a, ]"`.
+
+### Changed
+- Startup no longer creates unused GPU backend instances.
+
 ## [0.3.2] - 2026-04-05
 
 ### Added

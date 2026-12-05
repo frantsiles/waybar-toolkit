@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
+import stat
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 WAYBAR_SEARCH_PATHS: list[Path] = [
     Path.home() / ".config/waybar/config",
@@ -24,7 +24,7 @@ WAYBAR_SEARCH_PATHS: list[Path] = [
 ALIGN_KEYS = ("modules-left", "modules-center", "modules-right")
 
 
-def find_config() -> Optional[Path]:
+def find_config() -> Path | None:
     for p in WAYBAR_SEARCH_PATHS:
         if p.exists():
             return p
@@ -32,7 +32,11 @@ def find_config() -> Optional[Path]:
 
 
 def _strip_jsonc(text: str) -> str:
-    """Strip JSONC comments without touching content inside strings."""
+    """Strip JSONC comments and trailing commas outside string literals.
+
+    String contents are copied verbatim, so ``"a, ]"`` or ``"http://x"``
+    inside a value are never altered.
+    """
     out: list[str] = []
     i = 0
     n = len(text)
@@ -67,6 +71,16 @@ def _strip_jsonc(text: str) -> str:
                 continue
             else:
                 out.append(c)
+        elif c in '}]':
+            # Drop a trailing comma before the closing bracket. Strings are
+            # copied whole (ending in '"') and comments are already gone,
+            # so a ',' as the last non-blank output char is structural.
+            j = len(out) - 1
+            while j >= 0 and out[j].isspace():
+                j -= 1
+            if j >= 0 and out[j] == ',':
+                del out[j]
+            out.append(c)
         else:
             out.append(c)
         i += 1
@@ -74,9 +88,33 @@ def _strip_jsonc(text: str) -> str:
 
 
 def _parse_jsonc(text: str) -> Any:
-    text = _strip_jsonc(text)
-    text = re.sub(r",(\s*[}\]])", r"\1", text)
-    return json.loads(text, strict=False)
+    return json.loads(_strip_jsonc(text), strict=False)
+
+
+def _atomic_write(path: Path, data: bytes) -> None:
+    """Atomically replace ``path`` with ``data``.
+
+    Symlinks (e.g. stow-managed dotfiles) are followed so the link itself
+    survives and the real file is updated. The original file mode is kept.
+    """
+    target = Path(os.path.realpath(path))
+    try:
+        mode: int | None = stat.S_IMODE(target.stat().st_mode)
+    except FileNotFoundError:
+        mode = None
+    fd, tmp = tempfile.mkstemp(dir=target.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, target)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 class WaybarConfigError(Exception):
@@ -165,17 +203,7 @@ class WaybarConfig:
         backup_path = self.backup()
         root = self._bars if self._is_multi else self._bars[0]
         text = json.dumps(root, ensure_ascii=False, indent=4) + "\n"
-        fd, tmp = tempfile.mkstemp(dir=self._path.parent, suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(text)
-            os.replace(tmp, self._path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        _atomic_write(self._path, text.encode("utf-8"))
         return backup_path
 
     def list_backups(self) -> list[Path]:
@@ -188,15 +216,5 @@ class WaybarConfig:
         )
 
     def restore_backup(self, backup: Path) -> None:
-        fd, tmp = tempfile.mkstemp(dir=self._path.parent, suffix=".tmp")
-        try:
-            with os.fdopen(fd, "wb") as f:
-                f.write(backup.read_bytes())
-            os.replace(tmp, self._path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        _atomic_write(self._path, backup.read_bytes())
         self.load()
