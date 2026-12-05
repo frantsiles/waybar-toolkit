@@ -170,35 +170,84 @@ def get_monitors_hyprland() -> list[Monitor]:
 
 
 def _hyprctl_monitor_arg(mon: Monitor) -> str:
-    """Build the monitor config string for hyprctl."""
+    """Build the monitor config string for ``hyprctl keyword monitor``."""
     mode = f"{mon.width}x{mon.height}@{mon.refresh_rate:.0f}"
     pos = f"{mon.x}x{mon.y}"
     return f"{mon.name},{mode},{pos},{mon.scale},transform,{mon.transform}"
 
 
-def apply_monitor_hyprland(mon: Monitor) -> None:
-    """Apply monitor configuration via hyprctl keyword."""
-    cmd = ["hyprctl", "keyword", "monitor", _hyprctl_monitor_arg(mon)]
+def _hyprctl_monitor_lua(mon: Monitor) -> str:
+    """Build an ``hl.monitor{...}`` call for Hyprland's Lua config (0.57+)."""
+    mode = f"{mon.width}x{mon.height}@{mon.refresh_rate:.0f}"
+    # json.dumps yields a double-quoted string that is also valid Lua.
+    return (
+        f"hl.monitor({{ output = {json.dumps(mon.name)}, "
+        f'mode = "{mode}", position = "{mon.x}x{mon.y}", '
+        f"scale = {mon.scale}, transform = {mon.transform} }})"
+    )
+
+
+def _hyprctl_monitor_command(mon: Monitor, lua: bool) -> list[str]:
+    """Return the hyprctl request arguments (without ``hyprctl`` itself)."""
+    if lua:
+        return ["eval", _hyprctl_monitor_lua(mon)]
+    return ["keyword", "monitor", _hyprctl_monitor_arg(mon)]
+
+
+def hyprland_uses_lua_config() -> bool:
+    """True when Hyprland runs a Lua config, where ``keyword monitor`` is gone.
+
+    ``hyprctl status`` reports ``configProvider: lua`` on those versions;
+    older versions do not know the request, which counts as False.
+    """
     try:
-        _run(cmd)
+        output = _run(["hyprctl", "status"])
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(
+        line.replace(" ", "").lower() == "configprovider:lua"
+        for line in output.splitlines()
+    )
+
+
+def _check_hyprctl_reply(output: str) -> None:
+    """Raise if any hyprctl reply is not ``ok``.
+
+    hyprctl exits with status 0 even for "unknown request" or Lua errors,
+    so the reply text is the only failure signal.
+    """
+    errors = [
+        line.strip()
+        for line in output.splitlines()
+        if line.strip() and line.strip().lower() != "ok"
+    ]
+    if errors:
+        raise MonitorApplyError("Hyprland rejected the request: " + "; ".join(errors))
+
+
+def apply_monitor_hyprland(mon: Monitor, lua: bool = False) -> None:
+    """Apply one monitor configuration via hyprctl."""
+    cmd = ["hyprctl", *_hyprctl_monitor_command(mon, lua)]
+    try:
+        output = _run(cmd)
     except (OSError, subprocess.SubprocessError) as exc:
         raise MonitorApplyError(
             f"Failed to apply monitor configuration for {mon.name}"
         ) from exc
+    _check_hyprctl_reply(output)
 
 
-def apply_all_hyprland(monitors: list[Monitor]) -> None:
+def apply_all_hyprland(monitors: list[Monitor], lua: bool = False) -> None:
     """Apply all monitor configs atomically via hyprctl --batch."""
-    batch_cmds = [
-        f"keyword monitor {_hyprctl_monitor_arg(mon)}" for mon in monitors
-    ]
+    batch_cmds = [" ".join(_hyprctl_monitor_command(mon, lua)) for mon in monitors]
     cmd = ["hyprctl", "--batch", ";".join(batch_cmds)]
     try:
-        _run(cmd)
+        output = _run(cmd)
     except (OSError, subprocess.SubprocessError) as exc:
         raise MonitorApplyError(
             "Failed to apply monitor configuration batch"
         ) from exc
+    _check_hyprctl_reply(output)
 
 
 # ---------------------------------------------------------------------------
@@ -364,6 +413,12 @@ class MonitorBackend:
 
     def __init__(self) -> None:
         self.compositor = detect_compositor()
+        self._hyprland_lua: bool | None = None  # detected on first apply
+
+    def _uses_lua(self) -> bool:
+        if self._hyprland_lua is None:
+            self._hyprland_lua = hyprland_uses_lua_config()
+        return self._hyprland_lua
 
     def get_monitors(self) -> list[Monitor]:
         """Get list of connected monitors."""
@@ -379,7 +434,7 @@ class MonitorBackend:
     def apply(self, monitor: Monitor) -> None:
         """Apply configuration for a single monitor."""
         if self.compositor == Compositor.HYPRLAND and has_command("hyprctl"):
-            apply_monitor_hyprland(monitor)
+            apply_monitor_hyprland(monitor, lua=self._uses_lua())
         elif has_command("wlr-randr"):
             apply_monitor_wlr(monitor)
         else:
@@ -390,7 +445,7 @@ class MonitorBackend:
     def apply_all(self, monitors: list[Monitor]) -> None:
         """Apply configuration for all monitors atomically."""
         if self.compositor == Compositor.HYPRLAND and has_command("hyprctl"):
-            apply_all_hyprland(monitors)
+            apply_all_hyprland(monitors, lua=self._uses_lua())
         else:
             for mon in monitors:
                 self.apply(mon)
