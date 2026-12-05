@@ -430,6 +430,31 @@ class MonitorBackend:
         return sorted(monitors, key=lambda m: (m.x, m.y))
 
     @staticmethod
+    def reflow_after_resize(
+        monitors: list[Monitor], resized: Monitor, old_width: int, old_height: int
+    ) -> None:
+        """Keep the layout attached after ``resized`` changed its layout size.
+
+        Call after changing a monitor's scale, mode or transform, passing
+        its previous ``scaled_width``/``scaled_height``. The resized monitor
+        keeps its origin; every other monitor starting at or past its old
+        right edge moves by the width change, and every one starting at or
+        below its old bottom edge moves by the height change. Rows, stacks
+        and gaps between monitors are preserved.
+        """
+        dw = resized.scaled_width - old_width
+        dh = resized.scaled_height - old_height
+        old_right = resized.x + old_width
+        old_bottom = resized.y + old_height
+        for mon in monitors:
+            if mon is resized:
+                continue
+            if dw and mon.x >= old_right:
+                mon.x += dw
+            if dh and mon.y >= old_bottom:
+                mon.y += dh
+
+    @staticmethod
     def _swap_along_axis(
         monitors: list[Monitor], a: Monitor, b: Monitor, horizontal: bool
     ) -> None:

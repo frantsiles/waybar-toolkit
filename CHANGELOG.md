@@ -2,6 +2,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Changing a monitor's scale no longer lays every monitor out in a single row; neighbours to the right and below shift by the size change, so stacks and gaps are preserved. Resolution and rotation changes reflow the layout the same way instead of leaving overlaps.
 - Monitor swap now exchanges the two monitors along the axis that separates them, so vertical stacks stay vertical and horizontal rows keep their spans, without overlaps or gaps.
 - Monitor layout sizes now account for 90°/270° rotation (width and height swap).
 - Brightness/contrast reads and writes (`ddcutil`) run in a background thread, so the Monitor Manager no longer freezes; results for a previously selected monitor are discarded.
