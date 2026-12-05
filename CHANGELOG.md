@@ -7,6 +7,14 @@
 - Brightness/contrast reads and writes (`ddcutil`) run in a background thread, so the Monitor Manager no longer freezes; results for a previously selected monitor are discarded.
 - Saving or restoring a Waybar config that is a symlink (e.g. stow-managed dotfiles) now writes to the link target instead of replacing the link, and keeps the original file mode.
 - Trailing-comma removal in JSONC configs no longer alters string values such as `"a, ]"`.
+- Brightness/contrast sliders for DDC/CI monitors now send VCP codes in hex (`10`/`12`); they previously sent `16`/`18`, which ddcutil reads as red/blue video gain.
+- GPU Waybar module now reads metrics from `details` and no longer always shows "Datos no disponibles".
+- Nvidia metrics use `nvidia-smi --query-gpu ... --format=csv` instead of parsing the human-readable table, which never contained the expected fields.
+- GPU vendor detection reads PCI vendor IDs from `/sys/class/drm` (preferring the `boot_vga` card) instead of matching "Intel"/"AMD" anywhere in `lspci -v`; failing commands are no longer treated as success.
+
+### Added
+- AMD GPU usage, VRAM and temperature via amdgpu sysfs; temperature via hwmon for Intel when available.
+- Unit tests for the brightness and GPU backends.
 
 ### Changed
 - Startup no longer creates unused GPU backend instances.
