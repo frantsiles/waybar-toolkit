@@ -1,52 +1,60 @@
-import subprocess
-import sys
-import logging
-from datetime import datetime
-from typing import Any, Dict
+"""Waybar text module that prints GPU temperature, usage and memory."""
 
-# Importamos la lógica que desarrollamos
-# Asumimos que la ruta de importación es correcta.
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 try:
     from waybar_toolkit.monitors.gpu_backend import GPUBackend
 except ImportError:
     # Fallback simple si el entorno de Waybar no puede resolver la importación
-    logging.error("Could not import GPUBackend. Ensure the project structure and PYTHONPATH are correct.")
-    GPUBackend = None
+    logging.error(
+        "Could not import GPUBackend. "
+        "Ensure the project structure and PYTHONPATH are correct."
+    )
+    GPUBackend = None  # type: ignore[assignment,misc]
+
+NA = "N/A"
+
+
+def format_gpu_info(info: dict[str, Any]) -> str:
+    """Format GPUBackend.get_gpu_info() output as a one-line Waybar label."""
+    details = info.get("details")
+    if not isinstance(details, dict):
+        return "⚡ GPU: Datos no disponibles"
+
+    parts = []
+    temp = str(details.get("temperature", NA))
+    usage = str(details.get("usage", NA))
+    mem = str(details.get("memory", NA))
+    if temp != NA:
+        parts.append(temp)
+    if usage != NA:
+        parts.append(f"Uso: {usage}")
+    if mem != NA:
+        parts.append(f"Mem: {mem}")
+
+    if not parts:
+        return "⚡ GPU: Datos no disponibles"
+    return "⚡ GPU: " + " | ".join(parts)
 
 
 def get_gpu_info_for_waybar() -> str:
-    """
-    Obtiene la información de la GPU y la formatea para ser visible en Waybar.
-    """
+    """Obtiene la información de la GPU y la formatea para Waybar."""
     if GPUBackend is None:
         return "GPU: Error"
 
     try:
-        backend = GPUBackend()
-        info: Dict[str, Any] = backend.get_gpu_info()
-
-        # Formateo simple para Waybar: "Temperatura: XXX | Uso: YYY"
-        temp = str(info.get("temperature", "N/A"))
-        usage = str(info.get("usage", "N/A"))
-        mem = str(info.get("memory", "N/A"))
-
-        if temp != "N/A" and usage != "N/A":
-            return f"⚡ GPU: {temp} | Uso: {usage} | Mem: {mem}"
-        else:
-            return f"⚡ GPU: Datos no disponibles"
-
+        return format_gpu_info(GPUBackend().get_gpu_info())
     except Exception as e:
-        logging.error(f"Error al obtener info de GPU: {e}")
+        logging.error("Error al obtener info de GPU: %s", e)
         return "⚡ GPU: Fallo"
 
 
-def main():
-    """
-    Función principal que se ejecuta cuando Waybar llama a este script.
-    Imprime el resultado formateado a stdout.
-    """
-    info = get_gpu_info_for_waybar()
-    print(info)
+def main() -> None:
+    """Imprime el resultado formateado a stdout (llamado por Waybar)."""
+    print(get_gpu_info_for_waybar())
 
 
 if __name__ == "__main__":

@@ -23,6 +23,15 @@ def _run_safe(cmd: list[str], timeout: int = 10) -> Optional[str]:
     return None
 
 
+def _vcp_arg(vcp_code: int) -> str:
+    """Format a VCP feature code for ddcutil, which parses it as hex.
+
+    ``str(0x10)`` would give ``"16"``, which ddcutil reads as feature 0x16
+    (red video gain) instead of 0x10 (brightness).
+    """
+    return f"{vcp_code:02X}"
+
+
 class BrightnessBackend:
     """Unified brightness/contrast backend.
 
@@ -148,7 +157,7 @@ class BrightnessBackend:
             [
                 "ddcutil",
                 "getvcp",
-                f"{vcp_code:02X}",
+                _vcp_arg(vcp_code),
                 "--display",
                 str(display),
                 "--brief",
@@ -246,7 +255,7 @@ class BrightnessBackend:
         if display is None:
             return None
         output = _run_safe(
-            ["ddcutil", "getvcp", str(vcp_code), "--display", str(display)]
+            ["ddcutil", "getvcp", _vcp_arg(vcp_code), "--display", str(display)]
         )
         if output:
             match = re.search(r"current value\s*=\s*(\d+)", output)
@@ -264,7 +273,7 @@ class BrightnessBackend:
             [
                 "ddcutil",
                 "setvcp",
-                str(vcp_code),
+                _vcp_arg(vcp_code),
                 str(value),
                 "--display",
                 str(display),

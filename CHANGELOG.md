@@ -1,5 +1,16 @@
 # Changelog
 ## [Unreleased]
+
+### Fixed
+- Brightness/contrast sliders for DDC/CI monitors now send VCP codes in hex (`10`/`12`); they previously sent `16`/`18`, which ddcutil reads as red/blue video gain.
+- GPU Waybar module now reads metrics from `details` and no longer always shows "Datos no disponibles".
+- Nvidia metrics use `nvidia-smi --query-gpu ... --format=csv` instead of parsing the human-readable table, which never contained the expected fields.
+- GPU vendor detection reads PCI vendor IDs from `/sys/class/drm` (preferring the `boot_vga` card) instead of matching "Intel"/"AMD" anywhere in `lspci -v`; failing commands are no longer treated as success.
+
+### Added
+- AMD GPU usage, VRAM and temperature via amdgpu sysfs; temperature via hwmon for Intel when available.
+- Unit tests for the brightness and GPU backends.
+
 ## [0.3.2] - 2026-04-05
 
 ### Added
