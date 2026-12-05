@@ -566,24 +566,27 @@ class MonitorWindow(Gtk.Window):
         selected = dropdown.get_selected()
         if selected < len(mon.modes):
             mode = mon.modes[selected]
+            old_size = (mon.scaled_width, mon.scaled_height)
             mon.width = mode.width
             mon.height = mode.height
             mon.refresh_rate = mode.refresh
-            self._canvas.queue_draw()
+            self._reflow_after_resize(mon, old_size)
 
     def _on_scale_changed(self, spin, mon_index: int) -> None:
         if mon_index >= len(self._monitors):
             return
-        self._monitors[mon_index].scale = spin.get_value()
-        # Recalculate positions
-        self._recalculate_positions()
-        self._canvas.queue_draw()
+        mon = self._monitors[mon_index]
+        old_size = (mon.scaled_width, mon.scaled_height)
+        mon.scale = spin.get_value()
+        self._reflow_after_resize(mon, old_size)
 
     def _on_transform_changed(self, dropdown, _pspec, mon_index: int) -> None:
         if mon_index >= len(self._monitors):
             return
-        self._monitors[mon_index].transform = dropdown.get_selected()
-        self._canvas.queue_draw()
+        mon = self._monitors[mon_index]
+        old_size = (mon.scaled_width, mon.scaled_height)
+        mon.transform = dropdown.get_selected()
+        self._reflow_after_resize(mon, old_size)
 
     def _on_drag_swap(self, idx_a: int, idx_b: int) -> None:
         """Handle drag-and-drop swap from the canvas."""
@@ -659,13 +662,13 @@ class MonitorWindow(Gtk.Window):
     # Helpers
     # ------------------------------------------------------------------
 
-    def _recalculate_positions(self) -> None:
-        """Recalculate X positions after scale change."""
-        sorted_mons = sorted(self._monitors, key=lambda m: m.x)
-        x = 0
-        for mon in sorted_mons:
-            mon.x = x
-            x += mon.scaled_width
+    def _reflow_after_resize(
+        self, mon: Monitor, old_size: tuple[int, int]
+    ) -> None:
+        """Shift neighbours after ``mon`` changed size, then redraw."""
+        self._backend.reflow_after_resize(self._monitors, mon, *old_size)
+        self._canvas.queue_draw()
+
     def _swap_and_select(
         self, idx_a: int, idx_b: int, selected_idx: int
     ) -> bool:
