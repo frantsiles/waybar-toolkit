@@ -7,7 +7,8 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import GLib, Gdk, Gtk  # noqa: E402
 
 from waybar_toolkit.monitors.backend import (  # noqa: E402
     Monitor,
@@ -111,12 +112,14 @@ CSS = """
 
 logger = logging.getLogger(__name__)
 
-class MonitorWindow(Gtk.Window):
+class MonitorPage(Gtk.Box):
     """The Monitor Manager window."""
 
+    TITLE = "Monitor Manager"
+    DEFAULT_SIZE = (680, 520)
+
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(application=app, title="Monitor Manager")
-        self.set_default_size(680, 520)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.add_css_class("monitor-window")
 
         self._app = app
@@ -137,14 +140,15 @@ class MonitorWindow(Gtk.Window):
         css_provider = Gtk.CssProvider()
         css_provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(
-            self.get_display(),
+            Gdk.Display.get_default(),
             css_provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
         # Main layout
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_child(main_box)
+        main_box.set_vexpand(True)
+        self.append(main_box)
 
         # --- Top: Canvas ---
         self._canvas = MonitorCanvas()
@@ -686,7 +690,7 @@ class MonitorWindow(Gtk.Window):
         self._set_status(msg)
 
     def _on_save_profile(self, *_args) -> None:
-        dialog = _PromptDialog(self, "Save Profile", "Profile name:")
+        dialog = _PromptDialog(self.get_root(), "Save Profile", "Profile name:")
         dialog.connect("response", self._on_save_profile_response)
         dialog.present()
 
