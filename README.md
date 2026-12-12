@@ -65,7 +65,26 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 
 ## Installation
 
-### Arch Linux
+### Arch Linux — package from GitHub Releases (recommended)
+
+Every release tag publishes a ready-to-install `waybar-toolkit-<version>-1-any.pkg.tar.zst`
+on the [Releases page](https://github.com/frantsiles/waybar-toolkit/releases).
+From a clone of the repository:
+
+```bash
+scripts/install-release.sh           # latest release
+scripts/install-release.sh v0.4.0    # a specific tag
+```
+
+Or download the package by hand and install it:
+
+```bash
+sudo pacman -U ./waybar-toolkit-*-any.pkg.tar.zst
+```
+
+Updates are installed the same way; remove it with `sudo pacman -R waybar-toolkit`.
+
+### Arch Linux — from source
 
 ```bash
 # Install dependencies
@@ -119,8 +138,22 @@ git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-4. Create a GitHub Release from that tag and validate install from source archive.
+4. The **Release** workflow (`.github/workflows/release.yml`) checks that the tag matches
+   `pyproject.toml`, builds the Arch package with `packaging/arch/PKGBUILD` (running the
+   test suite in `check()`), and publishes a GitHub Release with the package attached and
+   the tag's CHANGELOG section as notes. Validate it with `scripts/install-release.sh vX.Y.Z`.
 5. Only after validation, update/publish AUR metadata.
+
+To build the Arch package locally (same as CI), with Docker:
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src archlinux:base-devel packaging/arch/build-in-container.sh
+# → dist-arch/waybar-toolkit-<version>-1-any.pkg.tar.zst
+```
+
+Every push to `main` and every pull request also runs **CI** (`.github/workflows/ci.yml`):
+`ruff` + `pytest` on Python 3.10 and 3.13, plus the Arch package build, whose
+`.pkg.tar.zst` is kept as a downloadable workflow artifact for 14 days.
 
 To publish/update on AUR:
 
