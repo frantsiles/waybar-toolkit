@@ -1,7 +1,11 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- Monitor Manager: **Make permanent** button (Hyprland with `hyprland.lua`). It applies the layout and writes it to `~/.config/hypr/waybar_toolkit_monitors.lua`; the first time it backs up `hyprland.lua` (`hyprland.lua.bak-<timestamp>`) and adds `pcall(require, "waybar_toolkit_monitors")` after the existing `hl.monitor` calls, so the layout is used at every login and survives `hyprctl reload`.
+
 ### Fixed
+- The status message after Apply is no longer replaced by "N monitor(s) detected" when the layout refreshes.
 - Applying monitor changes on Hyprland with a Lua config (0.57+, `hyprland.lua`) now works: requests are sent as `hyprctl eval hl.monitor({...})` instead of `keyword monitor`, which those versions reject with "unknown request". Any hyprctl reply other than `ok` is now reported as an error instead of being ignored (hyprctl exits 0 even on failure).
 - Monitor Manager fits narrow (tiled) windows: the toolbar wraps onto two rows instead of forcing a minimum width wider than the window, which clipped the layout canvas, the profile controls and the Apply button. The canvas always scales the whole layout to fit (no forced minimum rectangle size) and handles negative monitor positions.
 - Changing a monitor's scale no longer lays every monitor out in a single row; neighbours to the right and below shift by the size change, so stacks and gaps are preserved. Resolution and rotation changes reflow the layout the same way instead of leaving overlaps.

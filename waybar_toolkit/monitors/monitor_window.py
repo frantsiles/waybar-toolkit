@@ -21,6 +21,7 @@ from waybar_toolkit.monitors.brightness import BrightnessBackend  # noqa: E402
 from waybar_toolkit.monitors.identify import show_identify  # noqa: E402
 from waybar_toolkit.monitors.info import MonitorInfoPanel  # noqa: E402
 from waybar_toolkit.monitors.monitor_canvas import MonitorCanvas  # noqa: E402
+from waybar_toolkit.monitors.persist import make_permanent  # noqa: E402
 from waybar_toolkit.monitors.profiles import ProfileManager  # noqa: E402
 from waybar_toolkit.utils.background import (  # noqa: E402
     CoalescingWorker,
@@ -248,6 +249,16 @@ class MonitorWindow(Gtk.Window):
         self._status_label.set_hexpand(True)
         self._status_label.set_halign(Gtk.Align.START)
         bottom_bar.append(self._status_label)
+
+        permanent_btn = Gtk.Button(label="📌 Make permanent")
+        permanent_btn.set_tooltip_text(
+            "Apply and save this layout to Hyprland's config so it is used "
+            "at every login"
+        )
+        permanent_btn.add_css_class("action-button")
+        permanent_btn.add_css_class("identify-button")
+        permanent_btn.connect("clicked", self._on_make_permanent)
+        bottom_bar.append(permanent_btn)
 
         apply_btn = Gtk.Button(label="✔ Apply")
         apply_btn.add_css_class("action-button")
@@ -623,19 +634,56 @@ class MonitorWindow(Gtk.Window):
                 self._set_status("Swapped — click Apply to confirm")
 
     def _on_apply(self, *_args) -> None:
+        if self._apply_now():
+            self._set_status("✔ Configuration applied!")
+
+    def _apply_now(self) -> bool:
+        """Apply the current layout; report errors in the status bar."""
         try:
             self._backend.apply_all(self._monitors)
-            self._set_status("✔ Configuration applied!")
-            # Refresh after a short delay to get the actual state
-            GLib.timeout_add(500, self._load_monitors)
         except (MonitorBackendUnavailableError, MonitorApplyError) as exc:
             self._set_status(f"✘ Error applying: {exc}")
+            return False
         except MonitorBackendError:
             logger.exception("Monitor backend error while applying config")
             self._set_status("✘ Error applying monitor configuration")
+            return False
         except Exception:
             logger.exception("Unexpected error while applying monitor config")
             self._set_status("✘ Unexpected error applying monitor config")
+            return False
+        # Refresh after a short delay to get the actual state
+        GLib.timeout_add(500, self._reload_keeping_status)
+        return True
+
+    def _reload_keeping_status(self) -> bool:
+        """Reload monitors without replacing the last action's status."""
+        status = self._status_label.get_text()
+        self._load_monitors()
+        # Keep the action's message unless the reload itself reported an error.
+        if self._status_label.get_text().endswith("monitor(s) detected"):
+            self._set_status(status)
+        return GLib.SOURCE_REMOVE
+
+    def _on_make_permanent(self, *_args) -> None:
+        """Apply, then save the layout to Hyprland's Lua config."""
+        if not self._backend.uses_hyprland_lua():
+            self._set_status(
+                "✘ Make permanent needs Hyprland with a hyprland.lua config"
+            )
+            return
+        if not self._apply_now():
+            return
+        try:
+            result = make_permanent(self._monitors)
+        except OSError as exc:
+            logger.exception("Could not save monitor layout to Hyprland config")
+            self._set_status(f"✘ Could not save to Hyprland config: {exc}")
+            return
+        msg = f"✔ Saved to {result.monitors_file.name}"
+        if result.include_added and result.backup is not None:
+            msg += f" — hyprland.lua updated (backup: {result.backup.name})"
+        self._set_status(msg)
 
     def _on_save_profile(self, *_args) -> None:
         dialog = _PromptDialog(self, "Save Profile", "Profile name:")

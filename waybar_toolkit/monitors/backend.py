@@ -176,7 +176,7 @@ def _hyprctl_monitor_arg(mon: Monitor) -> str:
     return f"{mon.name},{mode},{pos},{mon.scale},transform,{mon.transform}"
 
 
-def _hyprctl_monitor_lua(mon: Monitor) -> str:
+def hyprland_monitor_lua(mon: Monitor) -> str:
     """Build an ``hl.monitor{...}`` call for Hyprland's Lua config (0.57+)."""
     mode = f"{mon.width}x{mon.height}@{mon.refresh_rate:.0f}"
     # json.dumps yields a double-quoted string that is also valid Lua.
@@ -190,7 +190,7 @@ def _hyprctl_monitor_lua(mon: Monitor) -> str:
 def _hyprctl_monitor_command(mon: Monitor, lua: bool) -> list[str]:
     """Return the hyprctl request arguments (without ``hyprctl`` itself)."""
     if lua:
-        return ["eval", _hyprctl_monitor_lua(mon)]
+        return ["eval", hyprland_monitor_lua(mon)]
     return ["keyword", "monitor", _hyprctl_monitor_arg(mon)]
 
 
@@ -414,6 +414,14 @@ class MonitorBackend:
     def __init__(self) -> None:
         self.compositor = detect_compositor()
         self._hyprland_lua: bool | None = None  # detected on first apply
+
+    def uses_hyprland_lua(self) -> bool:
+        """True when running Hyprland with a Lua config (cached)."""
+        return (
+            self.compositor == Compositor.HYPRLAND
+            and has_command("hyprctl")
+            and self._uses_lua()
+        )
 
     def _uses_lua(self) -> bool:
         if self._hyprland_lua is None:
