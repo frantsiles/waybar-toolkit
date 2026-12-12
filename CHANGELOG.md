@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
 ### Added
 - **Appearance** page (`-A` / `--appearance`): GTK 3 theme, dark/light preference, icon theme, cursor theme and size, interface and monospace fonts. Applied live through `gsettings` and saved to `gtk-3.0`/`gtk-4.0` `settings.ini` (other keys kept), `~/.icons/default/index.theme` and the Hyprland cursor (`hyprctl setcursor` now; `hl.env` cursor variables and `hyprctl setcursor` autostart lines in `hyprland.lua` updated after a backup, or a `waybar_toolkit_appearance.lua` include when the config has none). Revert restores the values from when the page was opened; a shortcut opens nwg-look.
 - Waybar page tabs:
