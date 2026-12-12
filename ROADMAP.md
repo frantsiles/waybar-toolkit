@@ -154,13 +154,20 @@ Settings de ML4W.
 - Activar/desactivar (comenta la línea), añadir y quitar, con copia de
   seguridad al guardar; iniciar, detener o ejecutar ahora.
 
+## Fase 7 — Monitores nivel 2 ✅
+
+> Hecha (Monitores → **🗂 Espacios y auto**).
+
+- Asignar los espacios 1–10 a monitores (`hl.workspace_rule`), con atajo
+  "1–5 / 6–10"; se guarda en la config y mueve los espacios existentes.
+- Perfiles automáticos: Hyprland aplica el perfil cuyos monitores son
+  exactamente los conectados, al conectar o desconectar una pantalla
+  (manejadores `monitor.added`/`monitor.removed`, sin proceso aparte).
+
 ## Más adelante (backlog)
 
 - **Waybar avanzado:** catálogo de módulos con plantillas y edición de
   `style.css` con vista previa (estilo vsWaybar Studio / Cuttlefish).
-- **Monitores nivel 2:** asignar espacios de trabajo a monitores y
-  cambiar de perfil solo al conectar o desconectar una pantalla
-  (estilo kanshi / nwg-displays).
 - **Apariencia GTK:** tema, iconos, cursor y fuentes. Baja prioridad:
   `nwg-look` ya está instalado; como mínimo, un acceso directo a él.
 

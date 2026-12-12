@@ -88,4 +88,31 @@ ES = {
     # Identify overlay
     "Identify {name}": "Identificar {name}",
     "(scale {scale}x)": "(escala {scale}x)",
+    # Workspaces & automatic profiles
+    "🗂 Workspaces & auto": "🗂 Espacios y auto",
+    "Bind workspaces to monitors and apply profiles automatically when a monitor is plugged in":
+        "Asignar espacios de trabajo a monitores y aplicar perfiles solos al conectar un monitor",
+    "Workspaces & automatic profiles": "Espacios de trabajo y perfiles automáticos",
+    "Any monitor": "Cualquier monitor",
+    "Workspaces per monitor": "Espacios de trabajo por monitor",
+    "Each workspace opens on its monitor; the lowest one of each monitor is where that monitor starts. Saved to Hyprland's config and applied now.":
+        "Cada espacio se abre en su monitor; el número más bajo de cada monitor es con el que arranca. Se guarda en la config de Hyprland y se aplica ya.",
+    "Automatic profiles": "Perfiles automáticos",
+    "When the connected monitors are exactly the ones of a profile, Hyprland applies it by itself — e.g. one layout docked and another on the laptop alone. Save profiles first with Profile → Save.":
+        "Cuando los monitores conectados son exactamente los de un perfil, Hyprland lo aplica solo — p. ej. una disposición con el monitor externo y otra solo con la laptop. Primero guarda perfiles con Perfil → Guardar.",
+    "Close": "Cerrar",
+    "1–5 on {first}, 6–10 on {second}": "1–5 en {first}, 6–10 en {second}",
+    "Clear": "Limpiar",
+    "Set every workspace to any monitor": "Dejar todos los espacios en cualquier monitor",
+    "Save & apply": "Guardar y aplicar",
+    "Could not save: {error}": "No se pudo guardar: {error}",
+    "Saved, but applying now failed: {error}": "Guardado, pero no se pudo aplicar ahora: {error}",
+    "✔ Workspaces saved to {file} and applied": "✔ Espacios guardados en {file} y aplicados",
+    "(hyprland.lua updated, backup: {backup})": "(hyprland.lua actualizado, copia: {backup})",
+    "No saved profiles yet.": "Aún no hay perfiles guardados.",
+    "When exactly these are connected: {outputs}": "Cuando estén conectados exactamente: {outputs}",
+    "Apply automatically": "Aplicar automáticamente",
+    "✔ “{name}” will be applied when its monitors are connected":
+        "✔ “{name}” se aplicará cuando se conecten sus monitores",
+    "“{name}” is no longer automatic": "“{name}” ya no es automático",
 }

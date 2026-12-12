@@ -31,6 +31,8 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Configure** — Change resolution, refresh rate, scale, and transform per monitor
 - **Apply** — Instantly apply changes via `hyprctl` or `wlr-randr`
 - **Profiles** — Save and load named monitor layouts (e.g. "docked", "gaming")
+- **Workspaces per monitor** — Bind workspaces 1–10 to monitors (`hl.workspace_rule`, saved in `waybar_toolkit_workspaces.lua`); existing workspaces move right away
+- **Automatic profiles** — Like kanshi: mark profiles as automatic and Hyprland applies the one whose monitors are exactly the connected ones whenever a display is plugged in or out (`monitor.added` / `monitor.removed` handlers in `waybar_toolkit_autoprofiles.lua`; Lua configs, Hyprland ≥ 0.55)
 
 ### Waybar Config Manager
 - **Visual node blocks** — View top-level Waybar config nodes as clickable cards
