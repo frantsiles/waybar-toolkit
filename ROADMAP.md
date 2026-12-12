@@ -96,7 +96,10 @@ datos simulados, la entrada de fstab que se genera es idéntica a la que
 se hizo a mano para DATA, y ninguna acción con root se ejecuta sin
 mostrar antes el comando.
 
-## Fase 3 — v0.7.0: Controles rápidos
+## Fase 3 — v0.7.0: Controles rápidos ✅
+
+> Hecha (módulo **Quick Controls**, `waybar-toolkit -q`). La luz nocturna
+> necesita `hyprsunset` (dependencia opcional).
 
 **Objetivo:** lo que se cambia varias veces al día, en un sitio.
 

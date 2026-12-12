@@ -21,6 +21,12 @@ optdepends=(
   'brightnessctl: laptop backlight brightness control'
   'ddcutil: external monitor brightness/contrast via DDC/CI'
   'waybar: status bar modules (custom/toolkit, custom/stats)'
+  'libpulse: pactl for Quick Controls audio (works with pipewire-pulse)'
+  'power-profiles-daemon: power profile switching'
+  'hyprsunset: night light'
+  'pacman-contrib: checkupdates for pending repository updates'
+  'udisks2: mount/unmount disks from the System page'
+  'polkit: pkexec and service control from the System page'
 )
 provides=('waybar-toolkit')
 conflicts=('waybar-toolkit-git')

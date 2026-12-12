@@ -57,6 +57,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Updates** — Pending repository updates (`checkupdates`, from `pacman-contrib`) and AUR updates (`paru`/`yay`), with a button to update in a terminal
 - **Services** — Start/stop and enable/disable heavy services that are installed (Docker, Ollama, databases, libvirt, SSH…) through `systemctl` and polkit
 
+### Quick Controls
+- **Sound output & microphone** — Pick the default device (playing/recording audio moves to it), volume slider up to 150 % and mute per device, through `pactl` (PipeWire or PulseAudio)
+- **Power profile** — Power saver / Balanced / Performance with `powerprofilesctl`
+- **Night light** — Warm screen colours with `hyprsunset` and a temperature slider (optional dependency)
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -271,6 +276,10 @@ waybar-toolkit --keybinds
 # Open System (reboot status, disks, updates, services) directly
 waybar-toolkit -s
 waybar-toolkit --system
+
+# Open Quick Controls (audio, power profile, night light) directly
+waybar-toolkit -q
+waybar-toolkit --quick
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats
