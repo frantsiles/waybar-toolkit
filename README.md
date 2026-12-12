@@ -44,6 +44,12 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Mixed-state warning** — Flags categories whose types currently open with different apps
 - **Standard storage** — Writes `~/.config/mimeapps.list` via Gio, like `xdg-mime default`
 
+### Keybinds
+- **Searchable list** — Every Hyprland keybind from `hyprctl binds -j`, with readable keys (`Super + Shift + Q`) and instant search
+- **Grouped** — Apps & commands, windows, focus & move, workspaces, media keys, mouse; filter by category or by binds without a description
+- **Descriptions** — Shows each bind's `description` (`hl.bind(keys, dispatcher, { description = "…" })` in `hyprland.lua`, `bindd` in `.conf`); binds without one are flagged
+- **Markdown export** — Save a cheatsheet of all keybinds
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -250,6 +256,10 @@ waybar-toolkit --waybar
 # Open Default Apps directly
 waybar-toolkit -d
 waybar-toolkit --defaults
+
+# Open Keybinds directly
+waybar-toolkit -k
+waybar-toolkit --keybinds
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats

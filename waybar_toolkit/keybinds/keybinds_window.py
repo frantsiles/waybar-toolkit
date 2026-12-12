@@ -1,0 +1,275 @@
+"""Keybinds page — searchable list of the running Hyprland's keybinds."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+
+from waybar_toolkit.keybinds.backend import (  # noqa: E402
+    CATEGORIES,
+    Keybind,
+    KeybindsError,
+    get_binds,
+    group_by_category,
+    to_markdown,
+)
+
+logger = logging.getLogger(__name__)
+
+CSS = """
+.keycap {
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background-color: alpha(@window_fg_color, 0.08);
+    border: 1px solid alpha(@window_fg_color, 0.15);
+}
+.keycap-plus {
+    font-size: 10px;
+    color: alpha(@window_fg_color, 0.45);
+}
+.kb-category {
+    font-weight: bold;
+    font-size: 12px;
+    color: alpha(@window_fg_color, 0.7);
+    padding: 14px 4px 4px 4px;
+}
+.kb-summary { font-size: 13px; }
+.kb-missing {
+    font-size: 13px;
+    font-style: italic;
+    color: alpha(@window_fg_color, 0.5);
+}
+.kb-flags {
+    font-size: 10px;
+    color: alpha(@window_fg_color, 0.5);
+}
+.kb-hint {
+    font-size: 11px;
+    color: alpha(@window_fg_color, 0.65);
+}
+.status-bar {
+    font-size: 11px;
+    color: alpha(@window_fg_color, 0.6);
+}
+"""
+
+_ALL = "All categories"
+_DESCRIPTION_HINT = (
+    "{missing} of {total} keybinds have no description, so Hyprland cannot "
+    "say what they do. Add one in hyprland.lua: "
+    'hl.bind(keys, dispatcher, {{ description = "Open terminal" }})'
+)
+
+
+class KeybindsPage(Gtk.Box):
+    """Keybinds grouped by category, with search and Markdown export."""
+
+    TITLE = "Keybinds"
+    DEFAULT_SIZE = (760, 600)
+
+    def __init__(self, app: Gtk.Application) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+
+        self._binds: list[Keybind] = []
+        self._build_ui()
+        self._load()
+
+    # ------------------------------------------------------------------
+    # UI construction
+    # ------------------------------------------------------------------
+
+    def _build_ui(self) -> None:
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        toolbar.set_margin_start(12)
+        toolbar.set_margin_end(12)
+        toolbar.set_margin_top(10)
+        toolbar.set_margin_bottom(6)
+
+        self._search = Gtk.SearchEntry(placeholder_text="Search keys or actions…")
+        self._search.set_hexpand(True)
+        self._search.connect("search-changed", lambda *_: self._rebuild())
+        toolbar.append(self._search)
+
+        self._category = Gtk.DropDown.new_from_strings([_ALL, *CATEGORIES])
+        self._category.connect("notify::selected", lambda *_: self._rebuild())
+        toolbar.append(self._category)
+
+        self._missing_only = Gtk.CheckButton(label="Without description")
+        self._missing_only.connect("toggled", lambda *_: self._rebuild())
+        toolbar.append(self._missing_only)
+
+        refresh = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
+        refresh.set_tooltip_text("Reload keybinds from Hyprland")
+        refresh.connect("clicked", lambda *_: self._load())
+        toolbar.append(refresh)
+
+        export = Gtk.Button(label="Export…")
+        export.set_tooltip_text("Save a Markdown cheatsheet")
+        export.connect("clicked", self._on_export)
+        toolbar.append(export)
+
+        self.append(toolbar)
+
+        self._hint = Gtk.Label(xalign=0)
+        self._hint.add_css_class("kb-hint")
+        self._hint.set_wrap(True)
+        self._hint.set_selectable(True)
+        self._hint.set_margin_start(12)
+        self._hint.set_margin_end(12)
+        self._hint.set_margin_bottom(6)
+        self._hint.set_visible(False)
+        self.append(self._hint)
+
+        self.append(Gtk.Separator())
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_vexpand(True)
+        self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self._list.set_margin_start(12)
+        self._list.set_margin_end(12)
+        self._list.set_margin_bottom(12)
+        scroll.set_child(self._list)
+        self.append(scroll)
+
+        self.append(Gtk.Separator())
+        self._status = Gtk.Label(xalign=0)
+        self._status.add_css_class("status-bar")
+        self._status.set_margin_start(12)
+        self._status.set_margin_top(6)
+        self._status.set_margin_bottom(6)
+        self.append(self._status)
+
+    def _keycaps(self, bind: Keybind) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        box.set_size_request(230, -1)
+        parts = [*bind.modifiers, bind.key_label]
+        for i, part in enumerate(parts):
+            if i:
+                plus = Gtk.Label(label="+")
+                plus.add_css_class("keycap-plus")
+                box.append(plus)
+            cap = Gtk.Label(label=part)
+            cap.add_css_class("keycap")
+            box.append(cap)
+        return box
+
+    def _row(self, bind: Keybind) -> Gtk.Widget:
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        row.set_margin_top(3)
+        row.set_margin_bottom(3)
+        row.append(self._keycaps(bind))
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text.set_hexpand(True)
+        summary = Gtk.Label(label=bind.summary, xalign=0)
+        summary.set_wrap(True)
+        summary.add_css_class("kb-summary" if bind.has_description else "kb-missing")
+        text.append(summary)
+        # Without a description the summary already names the dispatcher
+        details = [bind.dispatcher] if bind.has_description else []
+        if bind.submap:
+            details.append(f"submap: {bind.submap}")
+        details.extend(bind.flags)
+        if details:
+            flags = Gtk.Label(label=" · ".join(details), xalign=0)
+            flags.add_css_class("kb-flags")
+            text.append(flags)
+        row.append(text)
+        return row
+
+    # ------------------------------------------------------------------
+    # Data
+    # ------------------------------------------------------------------
+
+    def _load(self) -> None:
+        try:
+            self._binds = get_binds()
+        except KeybindsError as exc:
+            logger.warning("%s", exc)
+            self._binds = []
+            self._status.set_text(f"✘ {exc}")
+            self._rebuild(keep_status=True)
+            return
+        missing = sum(not b.has_description for b in self._binds)
+        if missing:
+            self._hint.set_text(
+                _DESCRIPTION_HINT.format(missing=missing, total=len(self._binds))
+            )
+        self._hint.set_visible(bool(missing))
+        self._rebuild()
+
+    def _visible_binds(self) -> list[Keybind]:
+        query = self._search.get_text()
+        selected = self._category.get_selected()
+        category = None if selected == 0 else CATEGORIES[selected - 1]
+        missing_only = self._missing_only.get_active()
+        return [
+            b
+            for b in self._binds
+            if b.matches(query)
+            and (category is None or b.category == category)
+            and (not missing_only or not b.has_description)
+        ]
+
+    def _rebuild(self, keep_status: bool = False) -> None:
+        while (child := self._list.get_first_child()) is not None:
+            self._list.remove(child)
+
+        visible = self._visible_binds()
+        for category, items in group_by_category(visible):
+            header = Gtk.Label(label=f"{category}  ({len(items)})", xalign=0)
+            header.add_css_class("kb-category")
+            self._list.append(header)
+            for bind in items:
+                self._list.append(self._row(bind))
+
+        if not visible and self._binds:
+            empty = Gtk.Label(label="No keybinds match.")
+            empty.add_css_class("dim-label")
+            empty.set_margin_top(24)
+            self._list.append(empty)
+
+        if not keep_status:
+            self._status.set_text(f"{len(visible)} of {len(self._binds)} keybinds")
+
+    # ------------------------------------------------------------------
+    # Export
+    # ------------------------------------------------------------------
+
+    def _on_export(self, _btn) -> None:
+        dialog = Gtk.FileDialog(title="Export keybinds")
+        dialog.set_initial_name("hyprland-keybinds.md")
+        dialog.set_initial_folder(Gio.File.new_for_path(str(Path.home())))
+        dialog.save(self.get_root(), None, self._on_export_done)
+
+    def _on_export_done(self, dialog: Gtk.FileDialog, result) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error:
+            return  # cancelled
+        path = file.get_path() if file is not None else None
+        if not path:
+            return
+        try:
+            Path(path).write_text(to_markdown(self._binds), encoding="utf-8")
+        except OSError as exc:
+            self._status.set_text(f"✘ Could not save: {exc}")
+            return
+        self._status.set_text(f"✔ Exported {len(self._binds)} keybinds to {path}")

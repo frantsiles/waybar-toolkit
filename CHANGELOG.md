@@ -1,6 +1,9 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- **Keybinds** utility (`--keybinds` / `-k`): searchable list of the running Hyprland's keybinds from `hyprctl binds -j`, grouped by category, with readable key combos, flags (works when locked, repeats…), a filter for binds without a description and Markdown cheatsheet export. With a Lua config Hyprland does not report what an `exec_cmd` bind runs, so the page explains how to add `description = "…"` to each `hl.bind`.
+
 ## [0.4.1] - 2026-12-11
 
 ### Changed
