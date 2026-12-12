@@ -1,8 +1,10 @@
 # Roadmap
 
-Plan de trabajo de waybar-toolkit después de la v0.4.1. Cada fase es una
-versión: se hace en su propia rama y PR, y se publica con el flujo de
-siempre (PR de versión → tag `vX.Y.Z` → `scripts/install-release.sh`).
+Plan de trabajo de waybar-toolkit después de la v0.4.1. Cada fase se hace
+en su propia rama y PR; las releases agrupan varias fases y se publican
+cuando se decide (PR de versión → tag `vX.Y.Z` →
+`scripts/install-release.sh`). Las fases 1–5 salieron juntas en la
+**v0.5.0**; los números de versión de cada fase eran orientativos.
 
 El orden prioriza **valor / esfuerzo** y lo que sirve en el día a día de
 un escritorio Hyprland (config en Lua, Waybar, rofi, swaync). Las ideas
@@ -10,7 +12,7 @@ salen de revisar proyectos parecidos: hyprKCS, nwg-shell (nwg-displays,
 nwg-look, nwg-panel), HyprMod, Hyprland Settings de ML4W, Better Control,
 Waypaper y vsWaybar Studio.
 
-## Estado actual (v0.4.1)
+## Estado actual (v0.5.0)
 
 | Módulo | Qué hace |
 |---|---|
@@ -18,6 +20,11 @@ Waypaper y vsWaybar Studio.
 | Processes | Gráficas de CPU/RAM, lista/árbol/por usuario, señales |
 | Waybar | Reordenar, añadir y quitar módulos; copias de seguridad; recarga |
 | Default Apps | App por defecto por categoría (navegador, archivos, PDF…) vía Gio |
+| Keybinds | Atajos de Hyprland con buscador, categorías y exportar a Markdown |
+| System | Reinicio pendiente, discos y montaje al arrancar, actualizaciones, servicios |
+| Quick Controls | Salida/entrada de audio, perfil de energía, luz nocturna |
+| Hyprland Settings | Gaps, bordes, opacidad, sombras, blur y animaciones en vivo; guardar o descartar |
+| Wallpapers | Miniaturas, fondo por monitor con hyprpaper, hacer permanente |
 | Infraestructura | Una sola ventana con navegación, CI (ruff + pytest + paquete Arch), releases con `.pkg.tar.zst` |
 
 ## Fase 0 — Base técnica (antes o junto a la v0.5.0)

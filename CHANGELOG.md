@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Fixed
 - With many utilities, a narrow tiled window (e.g. on a scaled monitor) clipped every page on the right: the hub's wrapped grid forced GTK to pick a width larger than the compositor gave. The hub now scrolls instead.
 
