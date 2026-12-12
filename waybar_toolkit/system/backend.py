@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from waybar_toolkit.i18n import N_, _
 from waybar_toolkit.utils.privileged import PrivilegedCommand
 
 # ----------------------------------------------------------------------
@@ -252,18 +253,18 @@ def add_fstab_command(line: str, mountpoint: str, stamp: str | None = None) -> P
 def validate_mountpoint(mountpoint: str, entries: Iterable[FstabEntry]) -> str | None:
     """Error message, or None if ``mountpoint`` is usable for a new entry."""
     if not mountpoint.startswith("/") or mountpoint.rstrip("/") in ("", "/"):
-        return "The mount point must be an absolute path such as /mnt/DATA."
+        return _("The mount point must be an absolute path such as /mnt/DATA.")
     if any(c.isspace() for c in mountpoint):
-        return "The mount point cannot contain spaces."
+        return _("The mount point cannot contain spaces.")
     if ".." in Path(mountpoint).parts:
-        return "The mount point cannot contain '..'."
+        return _("The mount point cannot contain '..'.")
     norm = mountpoint.rstrip("/")
     if any(e.mountpoint.rstrip("/") == norm for e in entries):
-        return f"{norm} is already used in /etc/fstab."
+        return _("{path} is already used in /etc/fstab.").format(path=norm)
     if norm == "/" or any(norm == p or norm.startswith(p + "/") for p in SYSTEM_MOUNT_PREFIXES):
-        return f"{norm} is a system location; use /mnt/… instead."
+        return _("{path} is a system location; use /mnt/… instead.").format(path=norm)
     if os.path.ismount(norm):
-        return f"Something is already mounted on {norm}."
+        return _("Something is already mounted on {path}.").format(path=norm)
     return None
 
 
@@ -344,7 +345,7 @@ def check_updates() -> UpdatesResult:
 @dataclass(frozen=True)
 class KnownService:
     unit: str
-    title: str
+    title: str  # marked with N_(); translate with _() when shown
     # Extra units stopped/started with it (e.g. a socket that would
     # otherwise start the service again on demand)
     companions: tuple[str, ...] = ()
@@ -355,7 +356,7 @@ KNOWN_SERVICES: tuple[KnownService, ...] = (
     KnownService("containerd.service", "containerd"),
     KnownService("podman.service", "Podman", ("podman.socket",)),
     KnownService("ollama.service", "Ollama"),
-    KnownService("libvirtd.service", "libvirt (VMs)", ("libvirtd.socket",)),
+    KnownService("libvirtd.service", N_("libvirt (VMs)"), ("libvirtd.socket",)),
     KnownService("postgresql.service", "PostgreSQL"),
     KnownService("mariadb.service", "MariaDB"),
     KnownService("mysqld.service", "MySQL"),
@@ -363,8 +364,8 @@ KNOWN_SERVICES: tuple[KnownService, ...] = (
     KnownService("valkey.service", "Valkey"),
     KnownService("nginx.service", "nginx"),
     KnownService("httpd.service", "Apache"),
-    KnownService("sshd.service", "SSH server"),
-    KnownService("cups.service", "Printing (CUPS)", ("cups.socket",)),
+    KnownService("sshd.service", N_("SSH server")),
+    KnownService("cups.service", N_("Printing (CUPS)"), ("cups.socket",)),
     KnownService("bluetooth.service", "Bluetooth"),
     KnownService("tailscaled.service", "Tailscale"),
 )

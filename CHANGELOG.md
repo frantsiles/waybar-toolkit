@@ -1,6 +1,11 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- Spanish interface translation. Every page, dialog, status message and the `--help` text are available in English and Spanish.
+- **Settings** page (⚙ in the hub, `-S` / `--settings`) with an interface-language picker: Automatic (follows `LANG`), English or Español. The change applies immediately and is saved in `~/.config/waybar-toolkit/settings.json`.
+- Keybinds search matches both the English and the translated text; the Markdown export uses the selected language.
+
 ### Changed
 - All utility pages now derive from `waybar_toolkit.utils.page.Page`, which installs each page's stylesheet once per display. Before, every visit to a page added another `Gtk.CssProvider` to the display.
 

@@ -14,6 +14,8 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from waybar_toolkit.i18n import _
+
 
 @dataclass(frozen=True)
 class PrivilegedCommand:
@@ -46,7 +48,7 @@ class RunResult:
 
 def run_privileged(cmd: PrivilegedCommand, timeout: float = 120) -> RunResult:
     if not pkexec_available():
-        return RunResult(False, "pkexec is not installed (package polkit)")
+        return RunResult(False, _("pkexec is not installed (package polkit)"))
     try:
         proc = subprocess.run(
             cmd.argv(), capture_output=True, text=True, timeout=timeout
@@ -56,7 +58,7 @@ def run_privileged(cmd: PrivilegedCommand, timeout: float = 120) -> RunResult:
     if proc.returncode == 0:
         return RunResult(True, proc.stdout.strip())
     if proc.returncode in (126, 127) and not proc.stderr.strip():
-        return RunResult(False, "Authentication was cancelled or denied")
+        return RunResult(False, _("Authentication was cancelled or denied"))
     return RunResult(False, (proc.stderr or proc.stdout).strip() or f"exit {proc.returncode}")
 
 

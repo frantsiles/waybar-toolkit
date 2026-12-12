@@ -9,6 +9,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.monitors.backend import (  # noqa: E402
     Monitor,
     MonitorApplyError,
@@ -112,10 +113,16 @@ CSS = """
 
 logger = logging.getLogger(__name__)
 
+# Index = Hyprland transform value (0–7).
+_TRANSFORMS = (
+    N_("Normal"), "90°", "180°", "270°",
+    N_("Flipped"), N_("Flipped 90°"), N_("Flipped 180°"), N_("Flipped 270°"),
+)
+
 class MonitorPage(Page):
     """The Monitor Manager window."""
 
-    TITLE = "Monitor Manager"
+    TITLE = N_("Monitor Manager")
     DEFAULT_SIZE = (680, 520)
     CSS = CSS
 
@@ -128,6 +135,7 @@ class MonitorPage(Page):
         self._brightness = BrightnessBackend()
         self._monitors: list[Monitor] = []
         self._profiles = ProfileManager()
+        self._has_profiles = False
         self._debounce_ids: dict[str, int] = {}  # key -> GLib source id
         # ddcutil calls take 0.5–2 s: run them off the main thread.
         self._brightness_read = LatestRequest()
@@ -169,48 +177,48 @@ class MonitorPage(Page):
         actions_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         toolbar.append(actions_box)
 
-        identify_btn = Gtk.Button(label="⬜ Identify")
+        identify_btn = Gtk.Button(label=_("⬜ Identify"))
         identify_btn.add_css_class("action-button")
         identify_btn.add_css_class("identify-button")
         identify_btn.connect("clicked", self._on_identify)
         actions_box.append(identify_btn)
 
-        swap_left_btn = Gtk.Button(label="◀ Move Left")
+        swap_left_btn = Gtk.Button(label=_("◀ Move Left"))
         swap_left_btn.add_css_class("action-button")
         swap_left_btn.add_css_class("swap-button")
         swap_left_btn.connect("clicked", self._on_swap_left)
         actions_box.append(swap_left_btn)
 
-        swap_right_btn = Gtk.Button(label="Move Right ▶")
+        swap_right_btn = Gtk.Button(label=_("Move Right ▶"))
         swap_right_btn.add_css_class("action-button")
         swap_right_btn.add_css_class("swap-button")
         swap_right_btn.connect("clicked", self._on_swap_right)
         actions_box.append(swap_right_btn)
 
-        refresh_btn = Gtk.Button(label="↻ Refresh")
+        refresh_btn = Gtk.Button(label=_("↻ Refresh"))
         refresh_btn.add_css_class("action-button")
         refresh_btn.add_css_class("identify-button")
-        refresh_btn.connect("clicked", lambda *_: self._load_monitors())
+        refresh_btn.connect("clicked", lambda *_args: self._load_monitors())
         actions_box.append(refresh_btn)
 
         # Profile dropdown
         profile_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         profile_box.set_halign(Gtk.Align.END)
-        profile_label = Gtk.Label(label="Profile:")
+        profile_label = Gtk.Label(label=_("Profile:"))
         profile_label.add_css_class("info-label")
         profile_box.append(profile_label)
 
-        self._profile_dropdown = Gtk.DropDown.new_from_strings(["(none)"])
+        self._profile_dropdown = Gtk.DropDown.new_from_strings([_("(none)")])
         self._profile_dropdown.set_size_request(120, -1)
         profile_box.append(self._profile_dropdown)
 
-        save_profile_btn = Gtk.Button(label="💾 Save")
+        save_profile_btn = Gtk.Button(label=_("💾 Save"))
         save_profile_btn.add_css_class("action-button")
         save_profile_btn.add_css_class("identify-button")
         save_profile_btn.connect("clicked", self._on_save_profile)
         profile_box.append(save_profile_btn)
 
-        load_profile_btn = Gtk.Button(label="📂 Load")
+        load_profile_btn = Gtk.Button(label=_("📂 Load"))
         load_profile_btn.add_css_class("action-button")
         load_profile_btn.add_css_class("identify-button")
         load_profile_btn.connect("clicked", self._on_load_profile)
@@ -241,23 +249,25 @@ class MonitorPage(Page):
         main_box.append(Gtk.Separator())
         main_box.append(bottom_bar)
 
-        self._status_label = Gtk.Label(label="Ready")
+        self._status_label = Gtk.Label(label=_("Ready"))
         self._status_label.add_css_class("status-bar")
         self._status_label.set_hexpand(True)
         self._status_label.set_halign(Gtk.Align.START)
         bottom_bar.append(self._status_label)
 
-        permanent_btn = Gtk.Button(label="📌 Make permanent")
+        permanent_btn = Gtk.Button(label=_("📌 Make permanent"))
         permanent_btn.set_tooltip_text(
-            "Apply and save this layout to Hyprland's config so it is used "
-            "at every login"
+            _(
+                "Apply and save this layout to Hyprland's config so it is used "
+                "at every login"
+            )
         )
         permanent_btn.add_css_class("action-button")
         permanent_btn.add_css_class("identify-button")
         permanent_btn.connect("clicked", self._on_make_permanent)
         bottom_bar.append(permanent_btn)
 
-        apply_btn = Gtk.Button(label="✔ Apply")
+        apply_btn = Gtk.Button(label=_("✔ Apply"))
         apply_btn.add_css_class("action-button")
         apply_btn.add_css_class("apply-button")
         apply_btn.connect("clicked", self._on_apply)
@@ -270,28 +280,33 @@ class MonitorPage(Page):
     # Data loading
     # ------------------------------------------------------------------
 
-    def _load_monitors(self) -> None:
-        """Fetch monitors from backend and update UI."""
+    def _load_monitors(self) -> bool:
+        """Fetch monitors from backend and update UI; False on error."""
         try:
             self._monitors = self._backend.get_monitors()
             self._monitors.sort(key=lambda m: m.x)
             self._canvas.set_monitors(self._monitors)
             self._update_controls(0)
             self._update_profiles_dropdown()
-            self._set_status(f"{len(self._monitors)} monitor(s) detected")
+            self._set_status(
+                _("{count} monitor(s) detected").format(count=len(self._monitors))
+            )
+            return True
         except (MonitorBackendUnavailableError, MonitorDetectionError) as exc:
-            self._set_status(f"Error loading monitors: {exc}")
+            self._set_status(_("Error loading monitors: {error}").format(error=exc))
         except MonitorBackendError:
             logger.exception("Monitor backend error while loading monitors")
-            self._set_status("Error loading monitors")
+            self._set_status(_("Error loading monitors"))
         except Exception:
             logger.exception("Unexpected error while loading monitors")
-            self._set_status("Unexpected error loading monitors")
+            self._set_status(_("Unexpected error loading monitors"))
+        return False
 
     def _update_profiles_dropdown(self) -> None:
         names = self._profiles.list_profiles()
+        self._has_profiles = bool(names)
         if not names:
-            names = ["(none)"]
+            names = [_("(none)")]
         self._profile_dropdown.set_model(Gtk.StringList.new(names))
 
     # ------------------------------------------------------------------
@@ -327,17 +342,17 @@ class MonitorPage(Page):
         row = 0
 
         # Output name
-        grid.attach(_label("Output:"), 0, row, 1, 1)
+        grid.attach(_label(_("Output:")), 0, row, 1, 1)
         grid.attach(_value(mon.name), 1, row, 1, 1)
         row += 1
 
         # Position
-        grid.attach(_label("Position:"), 0, row, 1, 1)
+        grid.attach(_label(_("Position:")), 0, row, 1, 1)
         grid.attach(_value(f"{mon.x}, {mon.y}"), 1, row, 1, 1)
         row += 1
 
         # Resolution / mode dropdown
-        grid.attach(_label("Resolution:"), 0, row, 1, 1)
+        grid.attach(_label(_("Resolution:")), 0, row, 1, 1)
         mode_strings = [m.label for m in mon.modes]
         if not mode_strings:
             mode_strings = [f"{mon.width}x{mon.height}@{mon.refresh_rate:.0f}Hz"]
@@ -356,7 +371,7 @@ class MonitorPage(Page):
         row += 1
 
         # Scale
-        grid.attach(_label("Scale:"), 0, row, 1, 1)
+        grid.attach(_label(_("Scale:")), 0, row, 1, 1)
         scale_adj = Gtk.Adjustment(
             value=mon.scale, lower=0.5, upper=3.0, step_increment=0.25
         )
@@ -366,8 +381,8 @@ class MonitorPage(Page):
         row += 1
 
         # Transform
-        grid.attach(_label("Transform:"), 0, row, 1, 1)
-        transforms = ["Normal", "90°", "180°", "270°", "Flipped", "Flipped 90°", "Flipped 180°", "Flipped 270°"]
+        grid.attach(_label(_("Transform:")), 0, row, 1, 1)
+        transforms = [_(t) for t in _TRANSFORMS]
         transform_dropdown = Gtk.DropDown.new_from_strings(transforms)
         transform_dropdown.set_selected(mon.transform)
         transform_dropdown.connect(
@@ -388,7 +403,7 @@ class MonitorPage(Page):
 
         if not has_brightness and not has_contrast:
             note = Gtk.Label(
-                label="☀ Brightness control not available for this display"
+                label=_("☀ Brightness control not available for this display")
             )
             note.add_css_class("brightness-unsupported")
             note.set_halign(Gtk.Align.START)
@@ -402,7 +417,7 @@ class MonitorPage(Page):
         section.add_css_class("brightness-section")
         self._controls_box.append(section)
 
-        section_title = Gtk.Label(label="☀ Brightness & Display")
+        section_title = Gtk.Label(label=_("☀ Brightness & Display"))
         section_title.add_css_class("section-title")
         section_title.set_halign(Gtk.Align.START)
         section.append(section_title)
@@ -410,7 +425,7 @@ class MonitorPage(Page):
         loading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         spinner = Gtk.Spinner()
         spinner.start()
-        loading_label = Gtk.Label(label="Reading current values…")
+        loading_label = Gtk.Label(label=_("Reading current values…"))
         loading_label.add_css_class("brightness-unsupported")
         loading.append(spinner)
         loading.append(loading_label)
@@ -457,7 +472,7 @@ class MonitorPage(Page):
         if has_brightness:
             section.append(
                 self._make_slider_row(
-                    "Brightness",
+                    _("Brightness"),
                     brightness if brightness is not None else 50,
                     monitor_name,
                     "brightness",
@@ -467,7 +482,7 @@ class MonitorPage(Page):
         if has_contrast:
             section.append(
                 self._make_slider_row(
-                    "Contrast",
+                    _("Contrast"),
                     contrast if contrast is not None else 50,
                     monitor_name,
                     "contrast",
@@ -562,10 +577,15 @@ class MonitorPage(Page):
     ) -> bool:
         """Main thread: report the result of a background write."""
         _monitor_name, prop = key
-        if ok:
-            self._set_status(f"{prop.title()} → {value}%")
+        if prop == "brightness":
+            if ok:
+                self._set_status(_("Brightness → {value}%").format(value=value))
+            else:
+                self._set_status(_("✘ Failed to set brightness"))
+        elif ok:
+            self._set_status(_("Contrast → {value}%").format(value=value))
         else:
-            self._set_status(f"✘ Failed to set {prop}")
+            self._set_status(_("✘ Failed to set contrast"))
         return GLib.SOURCE_REMOVE
 
     # ------------------------------------------------------------------
@@ -607,7 +627,7 @@ class MonitorPage(Page):
     def _on_drag_swap(self, idx_a: int, idx_b: int) -> None:
         """Handle drag-and-drop swap from the canvas."""
         if self._swap_and_select(idx_a, idx_b, selected_idx=idx_a):
-            self._set_status("Swapped — click Apply to confirm")
+            self._set_status(_("Swapped — click Apply to confirm"))
 
     def _on_identify(self, *_args) -> None:
         show_identify(self._app, self._monitors)
@@ -615,39 +635,39 @@ class MonitorPage(Page):
     def _on_swap_left(self, *_args) -> None:
         idx = self._canvas.get_selected()
         sorted_mons = sorted(enumerate(self._monitors), key=lambda t: t[1].x)
-        pos = next((i for i, (orig_i, _) in enumerate(sorted_mons) if orig_i == idx), -1)
+        pos = next((i for i, (orig_i, _mon) in enumerate(sorted_mons) if orig_i == idx), -1)
         if pos > 0:
             other_idx = sorted_mons[pos - 1][0]
             if self._swap_and_select(idx, other_idx, selected_idx=idx):
-                self._set_status("Swapped — click Apply to confirm")
+                self._set_status(_("Swapped — click Apply to confirm"))
 
     def _on_swap_right(self, *_args) -> None:
         idx = self._canvas.get_selected()
         sorted_mons = sorted(enumerate(self._monitors), key=lambda t: t[1].x)
-        pos = next((i for i, (orig_i, _) in enumerate(sorted_mons) if orig_i == idx), -1)
+        pos = next((i for i, (orig_i, _mon) in enumerate(sorted_mons) if orig_i == idx), -1)
         if pos < len(sorted_mons) - 1:
             other_idx = sorted_mons[pos + 1][0]
             if self._swap_and_select(idx, other_idx, selected_idx=idx):
-                self._set_status("Swapped — click Apply to confirm")
+                self._set_status(_("Swapped — click Apply to confirm"))
 
     def _on_apply(self, *_args) -> None:
         if self._apply_now():
-            self._set_status("✔ Configuration applied!")
+            self._set_status(_("✔ Configuration applied!"))
 
     def _apply_now(self) -> bool:
         """Apply the current layout; report errors in the status bar."""
         try:
             self._backend.apply_all(self._monitors)
         except (MonitorBackendUnavailableError, MonitorApplyError) as exc:
-            self._set_status(f"✘ Error applying: {exc}")
+            self._set_status(_("✘ Error applying: {error}").format(error=exc))
             return False
         except MonitorBackendError:
             logger.exception("Monitor backend error while applying config")
-            self._set_status("✘ Error applying monitor configuration")
+            self._set_status(_("✘ Error applying monitor configuration"))
             return False
         except Exception:
             logger.exception("Unexpected error while applying monitor config")
-            self._set_status("✘ Unexpected error applying monitor config")
+            self._set_status(_("✘ Unexpected error applying monitor config"))
             return False
         # Refresh after a short delay to get the actual state
         GLib.timeout_add(500, self._reload_keeping_status)
@@ -656,9 +676,8 @@ class MonitorPage(Page):
     def _reload_keeping_status(self) -> bool:
         """Reload monitors without replacing the last action's status."""
         status = self._status_label.get_text()
-        self._load_monitors()
         # Keep the action's message unless the reload itself reported an error.
-        if self._status_label.get_text().endswith("monitor(s) detected"):
+        if self._load_monitors():
             self._set_status(status)
         return GLib.SOURCE_REMOVE
 
@@ -666,7 +685,7 @@ class MonitorPage(Page):
         """Apply, then save the layout to Hyprland's Lua config."""
         if not self._backend.uses_hyprland_lua():
             self._set_status(
-                "✘ Make permanent needs Hyprland with a hyprland.lua config"
+                _("✘ Make permanent needs Hyprland with a hyprland.lua config")
             )
             return
         if not self._apply_now():
@@ -675,15 +694,20 @@ class MonitorPage(Page):
             result = make_permanent(self._monitors)
         except OSError as exc:
             logger.exception("Could not save monitor layout to Hyprland config")
-            self._set_status(f"✘ Could not save to Hyprland config: {exc}")
+            self._set_status(
+                _("✘ Could not save to Hyprland config: {error}").format(error=exc)
+            )
             return
-        msg = f"✔ Saved to {result.monitors_file.name}"
         if result.include_added and result.backup is not None:
-            msg += f" — hyprland.lua updated (backup: {result.backup.name})"
+            msg = _("✔ Saved to {file} — hyprland.lua updated (backup: {backup})").format(
+                file=result.monitors_file.name, backup=result.backup.name
+            )
+        else:
+            msg = _("✔ Saved to {file}").format(file=result.monitors_file.name)
         self._set_status(msg)
 
     def _on_save_profile(self, *_args) -> None:
-        dialog = _PromptDialog(self.get_root(), "Save Profile", "Profile name:")
+        dialog = _PromptDialog(self.get_root(), _("Save Profile"), _("Profile name:"))
         dialog.connect("response", self._on_save_profile_response)
         dialog.present()
 
@@ -693,7 +717,7 @@ class MonitorPage(Page):
             if name:
                 self._profiles.save(name, self._monitors)
                 self._update_profiles_dropdown()
-                self._set_status(f"Profile '{name}' saved")
+                self._set_status(_("Profile “{name}” saved").format(name=name))
         dialog.close()
 
     def _on_load_profile(self, *_args) -> None:
@@ -701,15 +725,17 @@ class MonitorPage(Page):
         model = self._profile_dropdown.get_model()
         if model and selected < model.get_n_items():
             name = model.get_string(selected)
-            if name and name != "(none)":
+            if name and self._has_profiles:
                 loaded = self._profiles.load(name, self._monitors)
                 if loaded:
                     self._monitors = loaded
                     self._canvas.set_monitors(self._monitors)
                     self._update_controls(0)
-                    self._set_status(f"Profile '{name}' loaded — click Apply to confirm")
+                    self._set_status(
+                        _("Profile “{name}” loaded — click Apply to confirm").format(name=name)
+                    )
                 else:
-                    self._set_status(f"Could not load profile '{name}'")
+                    self._set_status(_("Could not load profile “{name}”").format(name=name))
 
     # ------------------------------------------------------------------
     # Helpers
@@ -801,7 +827,7 @@ class _PromptDialog(Gtk.Window):
         box.append(lbl)
 
         self._entry = Gtk.Entry()
-        self._entry.set_placeholder_text("e.g. docked, gaming, default")
+        self._entry.set_placeholder_text(_("e.g. docked, gaming, default"))
         self._entry.connect("activate", self._on_ok)
         box.append(self._entry)
 
@@ -810,11 +836,11 @@ class _PromptDialog(Gtk.Window):
         )
         box.append(btn_box)
 
-        cancel_btn = Gtk.Button(label="Cancel")
+        cancel_btn = Gtk.Button(label=_("Cancel"))
         cancel_btn.connect("clicked", self._on_cancel)
         btn_box.append(cancel_btn)
 
-        ok_btn = Gtk.Button(label="Save")
+        ok_btn = Gtk.Button(label=_("Save"))
         ok_btn.add_css_class("apply-button")
         ok_btn.connect("clicked", self._on_ok)
         btn_box.append(ok_btn)

@@ -11,6 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.quick.backend import (  # noqa: E402
     NIGHT_DEFAULT,
     NIGHT_MAX,
@@ -73,7 +74,7 @@ def _label(text: str, *classes: str, wrap: bool = False, hexpand: bool = False) 
 class QuickControlsPage(Page):
     """Audio output/input, power profile and night light in one place."""
 
-    TITLE = "Quick Controls"
+    TITLE = N_("Quick Controls")
     DEFAULT_SIZE = (760, 640)
     CSS = CSS
 
@@ -106,10 +107,10 @@ class QuickControlsPage(Page):
         self._status.set_margin_bottom(6)
         self.append(self._status)
 
-        self._outputs_box = self._section("Sound output", self._refresh_audio)
-        self._inputs_box = self._section("Microphone")
-        self._power_box = self._section("Power profile")
-        self._night_box = self._section("Night light")
+        self._outputs_box = self._section(_("Sound output"), self._refresh_audio)
+        self._inputs_box = self._section(_("Microphone"))
+        self._power_box = self._section(_("Power profile"))
+        self._night_box = self._section(_("Night light"))
 
         self._refresh_audio()
         self._refresh_power()
@@ -127,8 +128,8 @@ class QuickControlsPage(Page):
             btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
             btn.add_css_class("flat")
             btn.set_valign(Gtk.Align.END)
-            btn.set_tooltip_text("Reload devices")
-            btn.connect("clicked", lambda *_: refresh())
+            btn.set_tooltip_text(_("Reload devices"))
+            btn.connect("clicked", lambda *_args: refresh())
             header.append(btn)
         self._body.append(header)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -165,10 +166,13 @@ class QuickControlsPage(Page):
             try:
                 devices = loader()
             except (AudioError, ValueError) as exc:
-                box.append(_label(f"Could not read audio devices: {exc}", "qc-dim", wrap=True))
+                box.append(_label(
+                    _("Could not read audio devices: {error}").format(error=exc),
+                    "qc-dim", wrap=True,
+                ))
                 continue
             if not devices:
-                box.append(_label("No devices found.", "qc-dim"))
+                box.append(_label(_("No devices found."), "qc-dim"))
             group: Gtk.CheckButton | None = None
             for dev in devices:
                 row, radio = self._device_row(dev, output, group)
@@ -187,7 +191,7 @@ class QuickControlsPage(Page):
         radio = Gtk.CheckButton(active=dev.is_default)
         if group is not None:
             radio.set_group(group)
-        radio.set_tooltip_text("Use this device (playing audio moves to it)")
+        radio.set_tooltip_text(_("Use this device (playing audio moves to it)"))
         top.append(radio)
         name = _label(dev.label, "qc-title", hexpand=True)
         name.set_tooltip_text(dev.name)
@@ -196,7 +200,7 @@ class QuickControlsPage(Page):
         mute = Gtk.ToggleButton(active=dev.muted)
         mute.set_icon_name(self._mute_icon(output, dev.muted))
         mute.add_css_class("flat")
-        mute.set_tooltip_text("Mute")
+        mute.set_tooltip_text(_("Mute"))
         top.append(mute)
         row.append(top)
 
@@ -214,7 +218,7 @@ class QuickControlsPage(Page):
         # Signals are connected after the initial values are set
         radio.connect("toggled", lambda b: b.get_active() and not dev.is_default and self._run(
             lambda: set_default(dev, output),
-            f"Now using {dev.label}",
+            _("Now using {device}").format(device=dev.label),
             self._refresh_audio,
         ))
 
@@ -223,7 +227,7 @@ class QuickControlsPage(Page):
             btn.set_icon_name(self._mute_icon(output, muted))
             self._run(
                 lambda: run_user(mute_command(dev, muted, output), timeout=5),
-                f"{dev.label} {'muted' if muted else 'unmuted'}",
+                (_("{device} muted") if muted else _("{device} unmuted")).format(device=dev.label),
                 lambda: None,
             )
 
@@ -252,7 +256,7 @@ class QuickControlsPage(Page):
         pp = power_profiles()
         if pp is None or not pp.profiles:
             self._power_box.append(_label(
-                "power-profiles-daemon is not available (install power-profiles-daemon).",
+                _("power-profiles-daemon is not available (install power-profiles-daemon)."),
                 "qc-dim", wrap=True,
             ))
             return
@@ -261,7 +265,7 @@ class QuickControlsPage(Page):
         group: Gtk.ToggleButton | None = None
         for profile in pp.profiles:
             btn = Gtk.ToggleButton(
-                label=f"{_PROFILE_ICONS.get(profile, '')} {PROFILE_LABELS.get(profile, profile)}"
+                label=f"{_PROFILE_ICONS.get(profile, '')} {self._profile_label(profile)}"
             )
             btn.add_css_class("qc-profile")
             if group is not None:
@@ -270,15 +274,21 @@ class QuickControlsPage(Page):
             btn.set_active(profile == pp.active)
             btn.connect("toggled", lambda b, p=profile: b.get_active() and p != pp.active and self._run(
                 lambda: set_power_profile(p),
-                f"Power profile: {PROFILE_LABELS.get(p, p)}",
+                _("Power profile: {profile}").format(profile=self._profile_label(p)),
                 self._refresh_power,
             ))
             buttons.append(btn)
         self._power_box.append(buttons)
         if pp.degraded:
             self._power_box.append(_label(
-                f"Performance is limited right now: {pp.degraded}", "qc-dim", wrap=True
+                _("Performance is limited right now: {reason}").format(reason=pp.degraded),
+                "qc-dim", wrap=True,
             ))
+
+    @staticmethod
+    def _profile_label(profile: str) -> str:
+        label = PROFILE_LABELS.get(profile)
+        return _(label) if label else profile
 
     # ------------------------------------------------------------------
     # Night light
@@ -292,20 +302,22 @@ class QuickControlsPage(Page):
 
         if not hyprsunset_installed():
             card.append(_label(
-                "Night light uses hyprsunset, which is not installed. "
-                "Install it with: sudo pacman -S hyprsunset",
+                _(
+                    "Night light uses hyprsunset, which is not installed. "
+                    "Install it with: {command}"
+                ).format(command="sudo pacman -S hyprsunset"),
                 "qc-dim", wrap=True,
             ))
             return
 
         top = Gtk.Box(spacing=8)
-        top.append(_label("Warmer colours to reduce blue light", "qc-title", hexpand=True))
+        top.append(_label(_("Warmer colours to reduce blue light"), "qc-title", hexpand=True))
         self._night_switch = Gtk.Switch(active=hyprsunset_running(), valign=Gtk.Align.CENTER)
         top.append(self._night_switch)
         card.append(top)
 
         temp = Gtk.Box(spacing=8)
-        temp.append(_label("Warm", "qc-dim"))
+        temp.append(_label(_("Warm"), "qc-dim"))
         self._night_scale = Gtk.Scale.new_with_range(
             Gtk.Orientation.HORIZONTAL, NIGHT_MIN, NIGHT_MAX, 100
         )
@@ -313,12 +325,12 @@ class QuickControlsPage(Page):
         self._night_scale.set_draw_value(False)
         self._night_scale.set_hexpand(True)
         temp.append(self._night_scale)
-        temp.append(_label("Cool", "qc-dim"))
+        temp.append(_label(_("Cool"), "qc-dim"))
         self._night_value = _label(f"{NIGHT_DEFAULT} K", "qc-percent")
         temp.append(self._night_value)
         card.append(temp)
         card.append(_label(
-            "Keeps running after you close the toolkit, until you turn it off.", "qc-dim"
+            _("Keeps running after you close the toolkit, until you turn it off."), "qc-dim"
         ))
 
         self._night_switch.connect("state-set", self._on_night_switch)
@@ -331,7 +343,7 @@ class QuickControlsPage(Page):
         kelvin = self._kelvin()
         self._run(
             (lambda: night_light_on(kelvin)) if on else night_light_off,
-            f"Night light {'on at ' + str(kelvin) + ' K' if on else 'off'}",
+            _("Night light on at {kelvin} K").format(kelvin=kelvin) if on else _("Night light off"),
             lambda: None,
         )
         return False
@@ -348,5 +360,5 @@ class QuickControlsPage(Page):
     def _apply_night_temperature(self) -> bool:
         self._night_timer = 0
         kelvin = self._kelvin()
-        self._run(lambda: night_light_on(kelvin), f"Night light at {kelvin} K", lambda: None)
+        self._run(lambda: night_light_on(kelvin), _("Night light at {kelvin} K").format(kelvin=kelvin), lambda: None)
         return False

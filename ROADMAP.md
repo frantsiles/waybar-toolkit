@@ -37,8 +37,10 @@ Pequeños arreglos que hacen más fáciles todas las fases siguientes.
 - [x] **Acciones con privilegios** (`utils/privileged.py`, fase 2): un helper común con `pkexec`
       (polkit) para lo que necesite root (fstab, servicios del sistema),
       mostrando siempre qué se va a ejecutar antes de pedir la contraseña.
-- [ ] **Idioma**: decidir si la interfaz se queda en inglés o se traduce
-      (gettext). Hoy mezcla inglés (UI) con config en español.
+- [x] **Idioma**: interfaz en inglés y español, elegible en la nueva página
+      **Ajustes** (automático = idioma del sistema). Catálogos en
+      `waybar_toolkit/i18n/<idioma>/`; un test exige que todo texto marcado
+      con `_()`/`N_()` tenga traducción.
 - [x] **Empaquetado** (README → Troubleshooting): documentar que el paquete hay que reconstruirlo
       cuando Arch sube de versión de Python (instala en
       `site-packages` de la versión concreta).

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from waybar_toolkit.i18n import N_
 from waybar_toolkit.monitors.persist import hypr_config_dir
 from waybar_toolkit.utils.files import atomic_write
 
@@ -28,8 +29,8 @@ Value = int | float | bool
 @dataclass(frozen=True)
 class Setting:
     path: tuple[str, ...]
-    label: str
-    section: str
+    label: str  # marked with N_(); translate with _() when shown
+    section: str  # English, used for grouping; translate when shown
     kind: type  # int, float or bool
     minimum: float = 0
     maximum: float = 1
@@ -52,24 +53,24 @@ class Setting:
 
 
 SETTINGS: tuple[Setting, ...] = (
-    Setting(("general", "gaps_in"), "Gaps between windows", "Layout", int, 0, 40),
-    Setting(("general", "gaps_out"), "Gaps to screen edges", "Layout", int, 0, 60),
-    Setting(("general", "border_size"), "Border width", "Layout", int, 0, 10),
-    Setting(("decoration", "rounding"), "Corner radius", "Windows", int, 0, 30),
-    Setting(("decoration", "active_opacity"), "Active window opacity", "Windows", float, 0.3, 1, 0.01),
-    Setting(("decoration", "inactive_opacity"), "Inactive window opacity", "Windows", float, 0.3, 1, 0.01),
-    Setting(("decoration", "dim_inactive"), "Dim inactive windows", "Windows", bool),
-    Setting(("decoration", "dim_strength"), "Dim strength", "Windows", float, 0, 0.5, 0.01),
-    Setting(("decoration", "shadow", "enabled"), "Shadows", "Shadows", bool),
-    Setting(("decoration", "shadow", "range"), "Shadow size", "Shadows", int, 0, 100),
-    Setting(("decoration", "shadow", "render_power"), "Shadow falloff", "Shadows", int, 1, 4,
-            hint="Higher is sharper"),
-    Setting(("decoration", "blur", "enabled"), "Blur", "Blur", bool,
-            hint="Behind transparent windows, bars and menus"),
-    Setting(("decoration", "blur", "size"), "Blur radius", "Blur", int, 1, 20),
-    Setting(("decoration", "blur", "passes"), "Blur passes", "Blur", int, 1, 6,
-            hint="More passes look smoother but cost GPU"),
-    Setting(("animations", "enabled"), "Animations", "Animations", bool),
+    Setting(("general", "gaps_in"), N_("Gaps between windows"), N_("Layout"), int, 0, 40),
+    Setting(("general", "gaps_out"), N_("Gaps to screen edges"), N_("Layout"), int, 0, 60),
+    Setting(("general", "border_size"), N_("Border width"), N_("Layout"), int, 0, 10),
+    Setting(("decoration", "rounding"), N_("Corner radius"), N_("Windows"), int, 0, 30),
+    Setting(("decoration", "active_opacity"), N_("Active window opacity"), N_("Windows"), float, 0.3, 1, 0.01),
+    Setting(("decoration", "inactive_opacity"), N_("Inactive window opacity"), N_("Windows"), float, 0.3, 1, 0.01),
+    Setting(("decoration", "dim_inactive"), N_("Dim inactive windows"), N_("Windows"), bool),
+    Setting(("decoration", "dim_strength"), N_("Dim strength"), N_("Windows"), float, 0, 0.5, 0.01),
+    Setting(("decoration", "shadow", "enabled"), N_("Shadows"), N_("Shadows"), bool),
+    Setting(("decoration", "shadow", "range"), N_("Shadow size"), N_("Shadows"), int, 0, 100),
+    Setting(("decoration", "shadow", "render_power"), N_("Shadow falloff"), N_("Shadows"), int, 1, 4,
+            hint=N_("Higher is sharper")),
+    Setting(("decoration", "blur", "enabled"), N_("Blur"), N_("Blur"), bool,
+            hint=N_("Behind transparent windows, bars and menus")),
+    Setting(("decoration", "blur", "size"), N_("Blur radius"), N_("Blur"), int, 1, 20),
+    Setting(("decoration", "blur", "passes"), N_("Blur passes"), N_("Blur"), int, 1, 6,
+            hint=N_("More passes look smoother but cost GPU")),
+    Setting(("animations", "enabled"), N_("Animations"), N_("Animations"), bool),
 )
 
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}

@@ -9,7 +9,9 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import _, set_language  # noqa: E402
 from waybar_toolkit.main_window import MainWindow  # noqa: E402
+from waybar_toolkit.settings import load_settings  # noqa: E402
 
 APP_ID = "dev.waybar-toolkit"
 
@@ -22,6 +24,7 @@ class WaybarToolkitApp(Gtk.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
+        set_language(load_settings().get("language"))
         # Utility to open on the next activation (None = keep current view)
         self._start: str | None = None
 
@@ -31,7 +34,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("m"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Monitor Manager directly",
+            _("Open Monitor Manager directly"),
             None,
         )
         self.add_main_option(
@@ -39,7 +42,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("p"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Process Manager directly",
+            _("Open Process Manager directly"),
             None,
         )
         self.add_main_option(
@@ -47,7 +50,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("w"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Waybar Config Manager directly",
+            _("Open Waybar Config Manager directly"),
             None,
         )
         self.add_main_option(
@@ -55,7 +58,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("d"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Default Apps directly",
+            _("Open Default Apps directly"),
             None,
         )
         self.add_main_option(
@@ -63,7 +66,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("k"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Keybinds directly",
+            _("Open Keybinds directly"),
             None,
         )
         self.add_main_option(
@@ -71,7 +74,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("s"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open System (reboot status, disks, updates, services) directly",
+            _("Open System (reboot status, disks, updates, services) directly"),
             None,
         )
         self.add_main_option(
@@ -79,7 +82,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("q"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Quick Controls (audio, power profile, night light) directly",
+            _("Open Quick Controls (audio, power profile, night light) directly"),
             None,
         )
         self.add_main_option(
@@ -87,7 +90,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("H"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Hyprland Settings (gaps, borders, blur, animations) directly",
+            _("Open Hyprland Settings (gaps, borders, blur, animations) directly"),
             None,
         )
         self.add_main_option(
@@ -95,7 +98,15 @@ class WaybarToolkitApp(Gtk.Application):
             ord("B"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            "Open Wallpapers (backgrounds via hyprpaper) directly",
+            _("Open Wallpapers (backgrounds via hyprpaper) directly"),
+            None,
+        )
+        self.add_main_option(
+            "settings",
+            ord("S"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            _("Open Settings (language) directly"),
             None,
         )
 
@@ -103,7 +114,7 @@ class WaybarToolkitApp(Gtk.Application):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings", "wallpapers"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings", "wallpapers", "settings"):
             if options.contains(key):
                 self._start = key
                 break

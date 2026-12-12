@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from waybar_toolkit.i18n import _
 from waybar_toolkit.utils.files import atomic_write
 
 WAYBAR_SEARCH_PATHS: list[Path] = [
@@ -113,9 +114,9 @@ class WaybarConfig:
             raw = self._path.read_text(encoding="utf-8")
             parsed = _parse_jsonc(raw)
         except OSError as e:
-            raise WaybarConfigError(f"Cannot read config: {e}") from e
+            raise WaybarConfigError(_("Cannot read config: {error}").format(error=e)) from e
         except json.JSONDecodeError as e:
-            raise WaybarConfigError(f"Invalid JSON: {e}") from e
+            raise WaybarConfigError(_("Invalid JSON: {error}").format(error=e)) from e
 
         if isinstance(parsed, list):
             self._is_multi = True
@@ -135,7 +136,10 @@ class WaybarConfig:
 
     @property
     def bar_names(self) -> list[str]:
-        return [b.get("name", f"Bar {i + 1}") for i, b in enumerate(self._bars)]
+        return [
+            b.get("name", _("Bar {number}").format(number=i + 1))
+            for i, b in enumerate(self._bars)
+        ]
 
     @property
     def path(self) -> Path:

@@ -2,6 +2,9 @@
 
 No GTK here, so it can be tested without PyGObject.
 
+Labels (categories, key names, flags, summaries) are returned in English;
+the ``display_*`` helpers translate them for the UI.
+
 With a Lua config (``hyprland.lua``, Hyprland 0.55+), ``hyprctl`` does not
 report what an ``exec_cmd`` bind runs (``arg`` is an internal reference
 number), so the only human-readable text is the bind's ``description``:
@@ -16,6 +19,8 @@ import subprocess
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from waybar_toolkit.i18n import N_, _
+
 # xkb modifier mask bits, in display order
 MODIFIERS: tuple[tuple[int, str], ...] = (
     (64, "Super"),
@@ -29,40 +34,40 @@ MODIFIERS: tuple[tuple[int, str], ...] = (
 )
 
 _KEY_NAMES = {
-    "return": "Enter",
-    "escape": "Esc",
-    "space": "Space",
-    "tab": "Tab",
-    "print": "Print",
+    "return": N_("Enter"),
+    "escape": N_("Esc"),
+    "space": N_("Space"),
+    "tab": N_("Tab"),
+    "print": N_("Print"),
     "left": "←",
     "right": "→",
     "up": "↑",
     "down": "↓",
-    "mouse:272": "Left click",
-    "mouse:273": "Right click",
-    "mouse:274": "Middle click",
-    "mouse_down": "Scroll down",
-    "mouse_up": "Scroll up",
-    "xf86audioraisevolume": "Volume up",
-    "xf86audiolowervolume": "Volume down",
-    "xf86audiomute": "Mute",
-    "xf86audiomicmute": "Mic mute",
-    "xf86audioplay": "Play",
-    "xf86audiopause": "Pause",
-    "xf86audionext": "Next track",
-    "xf86audioprev": "Previous track",
-    "xf86monbrightnessup": "Brightness up",
-    "xf86monbrightnessdown": "Brightness down",
+    "mouse:272": N_("Left click"),
+    "mouse:273": N_("Right click"),
+    "mouse:274": N_("Middle click"),
+    "mouse_down": N_("Scroll down"),
+    "mouse_up": N_("Scroll up"),
+    "xf86audioraisevolume": N_("Volume up"),
+    "xf86audiolowervolume": N_("Volume down"),
+    "xf86audiomute": N_("Mute"),
+    "xf86audiomicmute": N_("Mic mute"),
+    "xf86audioplay": N_("Play"),
+    "xf86audiopause": N_("Pause"),
+    "xf86audionext": N_("Next track"),
+    "xf86audioprev": N_("Previous track"),
+    "xf86monbrightnessup": N_("Brightness up"),
+    "xf86monbrightnessdown": N_("Brightness down"),
 }
 
 # Category order shown in the UI
-CAT_APPS = "Apps & commands"
-CAT_WINDOWS = "Windows"
-CAT_FOCUS = "Focus & move"
-CAT_WORKSPACES = "Workspaces"
-CAT_MEDIA = "Media & hardware keys"
-CAT_MOUSE = "Mouse"
-CAT_OTHER = "Other"
+CAT_APPS = N_("Apps & commands")
+CAT_WINDOWS = N_("Windows")
+CAT_FOCUS = N_("Focus & move")
+CAT_WORKSPACES = N_("Workspaces")
+CAT_MEDIA = N_("Media & hardware keys")
+CAT_MOUSE = N_("Mouse")
+CAT_OTHER = N_("Other")
 CATEGORIES = (
     CAT_APPS,
     CAT_WINDOWS,
@@ -85,12 +90,12 @@ _WORKSPACE_DISPATCHERS = {
 }
 
 _FLAG_LABELS = {
-    "locked": "works when locked",
-    "repeat": "repeats",
-    "release": "on release",
-    "longPress": "long press",
-    "non_consuming": "non-consuming",
-    "catch_all": "catch-all",
+    "locked": N_("works when locked"),
+    "repeat": N_("repeats"),
+    "release": N_("on release"),
+    "longPress": N_("long press"),
+    "non_consuming": N_("non-consuming"),
+    "catch_all": N_("catch-all"),
 }
 
 
@@ -114,6 +119,22 @@ class Keybind:
         return " + ".join([*self.modifiers, self.key_label])
 
     @property
+    def display_key_label(self) -> str:
+        return display_key_label(self.key)
+
+    @property
+    def display_combo(self) -> str:
+        return " + ".join([*self.modifiers, self.display_key_label])
+
+    @property
+    def display_category(self) -> str:
+        return _(self.category)
+
+    @property
+    def display_flags(self) -> tuple[str, ...]:
+        return tuple(_(flag) for flag in self.flags)
+
+    @property
     def has_description(self) -> bool:
         return bool(self.description)
 
@@ -131,12 +152,31 @@ class Keybind:
         text = self.dispatcher.replace("_", " ")
         return f"{text} {self.arg}".strip() if self.arg else text
 
+    @property
+    def display_summary(self) -> str:
+        """``summary`` in the interface language."""
+        if not self.description and self.dispatcher in {"exec_cmd", "exec"}:
+            if self.arg:
+                return _("Run: {command}").format(command=self.arg)
+            return _("Run a command")
+        return self.summary
+
     def matches(self, query: str) -> bool:
         q = query.casefold().strip()
         if not q:
             return True
+        # English and translated labels, so search works in either language
         haystack = " ".join(
-            [self.combo, self.key, self.summary, self.dispatcher, self.category]
+            [
+                self.combo,
+                self.key,
+                self.summary,
+                self.dispatcher,
+                self.category,
+                self.display_combo,
+                self.display_summary,
+                self.display_category,
+            ]
         ).casefold()
         return all(part in haystack for part in q.split())
 
@@ -154,6 +194,16 @@ def key_label(key: str) -> str:
     if len(key) == 1:
         return key.upper()
     return key[:1].upper() + key[1:]
+
+
+def display_key_label(key: str) -> str:
+    """``key_label`` in the interface language."""
+    name = _KEY_NAMES.get(key.casefold())
+    if name:
+        return _(name)
+    if key.casefold().startswith("mouse:"):
+        return _("Mouse button {number}").format(number=key.split(":", 1)[1])
+    return key_label(key)
 
 
 def _short_dispatcher(raw: str) -> str:
@@ -226,7 +276,9 @@ def get_binds() -> list[Keybind]:
         ).stdout
         return parse_binds(json.loads(out))
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        raise KeybindsError(f"Could not read keybinds from hyprctl: {exc}") from exc
+        raise KeybindsError(
+            _("Could not read keybinds from hyprctl: {error}").format(error=exc)
+        ) from exc
 
 
 def group_by_category(binds: Sequence[Keybind]) -> list[tuple[str, list[Keybind]]]:
@@ -236,14 +288,18 @@ def group_by_category(binds: Sequence[Keybind]) -> list[tuple[str, list[Keybind]
     return [(cat, items) for cat, items in groups.items() if items]
 
 
-def to_markdown(binds: Sequence[Keybind], title: str = "Hyprland keybinds") -> str:
+def to_markdown(binds: Sequence[Keybind], title: str | None = None) -> str:
+    """Markdown cheatsheet, in the interface language."""
+    if title is None:
+        title = _("Hyprland keybinds")
+    header = "| {keys} | {action} |".format(keys=_("Keys"), action=_("Action"))
     lines = [f"# {title}", ""]
     for category, items in group_by_category(binds):
-        lines += [f"## {category}", "", "| Keys | Action |", "|---|---|"]
+        lines += [f"## {_(category)}", "", header, "|---|---|"]
         for b in items:
-            action = b.summary.replace("|", "\\|")
+            action = b.display_summary.replace("|", "\\|")
             if b.flags:
-                action += f" _({', '.join(b.flags)})_"
-            lines.append(f"| `{b.combo}` | {action} |")
+                action += f" _({', '.join(b.display_flags)})_"
+            lines.append(f"| `{b.display_combo}` | {action} |")
         lines.append("")
     return "\n".join(lines)

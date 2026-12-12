@@ -1,0 +1,18 @@
+"""Spanish: command-line help (waybar-toolkit --help)."""
+
+ES = {
+    "Open Monitor Manager directly": "Abrir directamente Monitores",
+    "Open Process Manager directly": "Abrir directamente Procesos",
+    "Open Waybar Config Manager directly": "Abrir directamente la config de Waybar",
+    "Open Default Apps directly": "Abrir directamente Apps por defecto",
+    "Open Keybinds directly": "Abrir directamente Atajos",
+    "Open System (reboot status, disks, updates, services) directly":
+        "Abrir directamente Sistema (reinicio, discos, actualizaciones, servicios)",
+    "Open Quick Controls (audio, power profile, night light) directly":
+        "Abrir directamente Controles rápidos (audio, perfil de energía, luz nocturna)",
+    "Open Hyprland Settings (gaps, borders, blur, animations) directly":
+        "Abrir directamente Ajustes de Hyprland (espacios, bordes, desenfoque, animaciones)",
+    "Open Wallpapers (backgrounds via hyprpaper) directly":
+        "Abrir directamente Fondos de pantalla (hyprpaper)",
+    "Open Settings (language) directly": "Abrir directamente Ajustes (idioma)",
+}

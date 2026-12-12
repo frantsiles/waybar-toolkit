@@ -14,13 +14,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from waybar_toolkit.i18n import N_, _
+
 
 @dataclass(frozen=True)
 class Category:
     """A group of MIME types that share one default application."""
 
     key: str
-    label: str
+    label: str  # marked with N_(); translate with _() when shown
     icon: str
     mime_types: tuple[str, ...]  # the first one is the "primary" type
 
@@ -32,7 +34,7 @@ class Category:
 CATEGORIES: tuple[Category, ...] = (
     Category(
         "browser",
-        "Web browser",
+        N_("Web browser"),
         "🌐",
         (
             "x-scheme-handler/https",
@@ -41,36 +43,36 @@ CATEGORIES: tuple[Category, ...] = (
             "application/xhtml+xml",
         ),
     ),
-    Category("mail", "Email", "✉", ("x-scheme-handler/mailto",)),
-    Category("files", "File manager", "📁", ("inode/directory",)),
+    Category("mail", N_("Email"), "✉", ("x-scheme-handler/mailto",)),
+    Category("files", N_("File manager"), "📁", ("inode/directory",)),
     Category(
         "text",
-        "Text editor",
+        N_("Text editor"),
         "📝",
         ("text/plain", "text/markdown", "application/json", "text/x-python"),
     ),
-    Category("pdf", "PDF viewer", "📄", ("application/pdf",)),
+    Category("pdf", N_("PDF viewer"), "📄", ("application/pdf",)),
     Category(
         "image",
-        "Image viewer",
+        N_("Image viewer"),
         "🖼",
         ("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"),
     ),
     Category(
         "video",
-        "Video player",
+        N_("Video player"),
         "🎬",
         ("video/mp4", "video/x-matroska", "video/webm", "video/quicktime"),
     ),
     Category(
         "audio",
-        "Music player",
+        N_("Music player"),
         "🎵",
         ("audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav"),
     ),
     Category(
         "archive",
-        "Archive manager",
+        N_("Archive manager"),
         "🗜",
         (
             "application/zip",
@@ -178,7 +180,9 @@ class DefaultAppsBackend:
                 self._provider.set_default(app.app_id, mime)
             except Exception as exc:  # Gio raises GLib.Error
                 raise DefaultAppsError(
-                    f"Could not set {app.name} for {mime}: {exc}"
+                    _("Could not set {app} for {mime}: {error}").format(
+                        app=app.name, mime=mime, error=exc
+                    )
                 ) from exc
         return targets
 
@@ -242,7 +246,9 @@ class GioAppProvider:
     def set_default(self, app_id: str, mime: str) -> None:
         info = self._gio.DesktopAppInfo.new(app_id)
         if info is None:
-            raise DefaultAppsError(f"Application not found: {app_id}")
+            raise DefaultAppsError(
+                _("Application not found: {app_id}").format(app_id=app_id)
+            )
         info.set_as_default_for_type(mime)
 
     def app_info(self, app_id: str) -> AppEntry | None:

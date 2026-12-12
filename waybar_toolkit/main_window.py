@@ -19,6 +19,8 @@ from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
 from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
 from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
 from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # noqa: E402
+from waybar_toolkit.i18n import N_, _  # noqa: E402
+from waybar_toolkit.preferences.preferences_window import PreferencesPage  # noqa: E402
 from waybar_toolkit.utils.page import install_css  # noqa: E402
 from waybar_toolkit.wallpapers.wallpapers_window import WallpapersPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
@@ -88,15 +90,16 @@ class Utility:
 
 
 UTILITIES: tuple[Utility, ...] = (
-    Utility("monitors", "🖥", "Monitors", "View, identify & arrange displays", MonitorPage),
-    Utility("processes", "⚙", "Processes", "View & manage running processes", ProcessPage),
-    Utility("waybar", "📦", "Waybar", "Visual editor for waybar config", WaybarConfigPage),
-    Utility("defaults", "🧩", "Default Apps", "Choose which app opens what", DefaultAppsPage),
-    Utility("keybinds", "⌨", "Keybinds", "Search your Hyprland shortcuts", KeybindsPage),
-    Utility("system", "🛠", "System", "Reboot status, disks, updates, services", SystemPage),
-    Utility("quick", "🎚", "Quick Controls", "Audio devices, power profile, night light", QuickControlsPage),
-    Utility("hyprsettings", "🎨", "Hyprland Settings", "Gaps, borders, blur, animations — live", HyprSettingsPage),
-    Utility("wallpapers", "🖼", "Wallpapers", "Pick a wallpaper per monitor (hyprpaper)", WallpapersPage),
+    Utility("monitors", "🖥", N_("Monitors"), N_("View, identify & arrange displays"), MonitorPage),
+    Utility("processes", "📊", N_("Processes"), N_("View & manage running processes"), ProcessPage),
+    Utility("waybar", "📦", N_("Waybar"), N_("Visual editor for waybar config"), WaybarConfigPage),
+    Utility("defaults", "🧩", N_("Default Apps"), N_("Choose which app opens what"), DefaultAppsPage),
+    Utility("keybinds", "⌨", N_("Keybinds"), N_("Search your Hyprland shortcuts"), KeybindsPage),
+    Utility("system", "🛠", N_("System"), N_("Reboot status, disks, updates, services"), SystemPage),
+    Utility("quick", "🎚", N_("Quick Controls"), N_("Audio devices, power profile, night light"), QuickControlsPage),
+    Utility("hyprsettings", "🎨", N_("Hyprland Settings"), N_("Gaps, borders, blur, animations — live"), HyprSettingsPage),
+    Utility("wallpapers", "🖼", N_("Wallpapers"), N_("Pick a wallpaper per monitor (hyprpaper)"), WallpapersPage),
+    Utility("settings", "⚙", N_("Settings"), N_("Language and app preferences"), PreferencesPage),
 )
 
 # Big enough for the largest utility page, so switching never clips it
@@ -114,6 +117,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self._app = app
         self._current_page: Gtk.Widget | None = None
+        self._current_key: str | None = None
 
         install_css(CSS_HUB, self.get_display())
 
@@ -148,15 +152,19 @@ class MainWindow(Gtk.ApplicationWindow):
     def _build_nav_bar(self) -> Gtk.Widget:
         self._nav_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self._nav_bar.add_css_class("nav-bar")
-        back = Gtk.Button(label="← Back")
-        back.set_tooltip_text("Back to utilities (Esc)")
-        back.connect("clicked", lambda *_: self.show_hub())
-        self._nav_bar.append(back)
+        self._back = Gtk.Button()
+        self._back.connect("clicked", lambda *_a: self.show_hub())
+        self._nav_bar.append(self._back)
         self._nav_title = Gtk.Label(xalign=0)
         self._nav_title.add_css_class("nav-title")
         self._nav_bar.append(self._nav_title)
         self._nav_bar.set_visible(False)
+        self._translate_nav()
         return self._nav_bar
+
+    def _translate_nav(self) -> None:
+        self._back.set_label(_("← Back"))
+        self._back.set_tooltip_text(_("Back to utilities (Esc)"))
 
     def _build_hub(self) -> Gtk.Widget:
         main_box = Gtk.Box(
@@ -171,7 +179,7 @@ class MainWindow(Gtk.ApplicationWindow):
         title.set_halign(Gtk.Align.START)
         main_box.append(title)
 
-        subtitle = Gtk.Label(label="Select a utility to open")
+        subtitle = Gtk.Label(label=_("Select a utility to open"))
         subtitle.add_css_class("hub-subtitle")
         subtitle.set_halign(Gtk.Align.START)
         main_box.append(subtitle)
@@ -211,16 +219,32 @@ class MainWindow(Gtk.ApplicationWindow):
         icon_label.add_css_class("utility-icon")
         box.append(icon_label)
 
-        name_label = Gtk.Label(label=utility.label)
+        name_label = Gtk.Label(label=_(utility.label))
         name_label.add_css_class("utility-label")
         box.append(name_label)
 
-        desc_label = Gtk.Label(label=utility.description)
+        desc_label = Gtk.Label(label=_(utility.description))
         desc_label.add_css_class("utility-desc")
         box.append(desc_label)
 
         btn.set_child(box)
         return btn
+
+    def retranslate(self) -> None:
+        """Rebuild the hub, nav bar and current page in the new language."""
+        old_hub = self._stack.get_child_by_name(HUB)
+        if old_hub is not None:
+            self._stack.remove(old_hub)
+        self._stack.add_named(self._build_hub(), HUB)
+        self._translate_nav()
+        key = self._current_key
+        if key is None:
+            self._stack.set_visible_child_name(HUB)
+            return
+        transition = self._stack.get_transition_type()
+        self._stack.set_transition_type(Gtk.StackTransitionType.NONE)
+        self.open_utility(key)
+        self._stack.set_transition_type(transition)
 
     # ------------------------------------------------------------------
     # Navigation
@@ -240,9 +264,10 @@ class MainWindow(Gtk.ApplicationWindow):
         self._current_page = page
         self._stack.add_named(page, None)
         self._stack.set_visible_child(page)
-        self._nav_title.set_text(utility.label)
+        self._current_key = key
+        self._nav_title.set_text(_(utility.label))
         self._nav_bar.set_visible(True)
-        self.set_title(f"{utility.label} — Waybar Toolkit")
+        self.set_title(f"{_(utility.label)} — Waybar Toolkit")
         if previous is not None:
             self._remove_after_transition(previous)
 
@@ -251,6 +276,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         page = self._current_page
         self._current_page = None
+        self._current_key = None
         self._stack.set_visible_child_name(HUB)
         self._nav_bar.set_visible(False)
         self.set_title("Waybar Toolkit")

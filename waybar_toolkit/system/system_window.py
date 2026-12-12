@@ -14,6 +14,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.system.backend import (  # noqa: E402
     Partition,
     ServiceState,
@@ -76,6 +77,14 @@ CSS = """
 .status-bar { font-size: 11px; color: alpha(@window_fg_color, 0.6); }
 """
 
+# Status messages after a service action (formatted with service=…)
+_SERVICE_DONE = {
+    "start": N_("{service} started"),
+    "stop": N_("{service} stopped"),
+    "enable": N_("{service} will start at boot"),
+    "disable": N_("{service} will no longer start at boot"),
+}
+
 _TERMINALS = ("kitty", "foot", "alacritty", "wezterm", "konsole", "gnome-terminal")
 
 
@@ -123,7 +132,7 @@ class _ConfirmDialog(Gtk.Window):
             self._error = _label("", "sys-bad", wrap=True)
             box.append(self._error)
 
-        box.append(_label("Commands that will run as root:", "sys-dim"))
+        box.append(_label(_("Commands that will run as root:"), "sys-dim"))
         self._details = _label(details, "sys-mono", wrap=True)
         self._details.set_selectable(True)
         frame = Gtk.Frame()
@@ -135,8 +144,8 @@ class _ConfirmDialog(Gtk.Window):
         box.append(frame)
 
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-        cancel = Gtk.Button(label="Cancel")
-        cancel.connect("clicked", lambda *_: self.close())
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda *_args: self.close())
         self._ok = Gtk.Button(label=ok_label)
         self._ok.add_css_class("suggested-action")
         self._ok.connect("clicked", self._clicked)
@@ -164,7 +173,7 @@ class _ConfirmDialog(Gtk.Window):
 class SystemPage(Page):
     """Pending reboot, disks with mount at boot, updates and services."""
 
-    TITLE = "System"
+    TITLE = N_("System")
     DEFAULT_SIZE = (820, 680)
     CSS = CSS
 
@@ -188,10 +197,10 @@ class SystemPage(Page):
         self.append(self._status)
 
         # Section containers, filled by the refresh methods
-        self._kernel_box = self._section("Kernel")
-        self._disks_box = self._section("Disks", self._refresh_disks)
-        self._updates_box = self._section("Updates", None)
-        self._services_box = self._section("Services", self._refresh_services)
+        self._kernel_box = self._section(_("Kernel"))
+        self._disks_box = self._section(_("Disks"), self._refresh_disks)
+        self._updates_box = self._section(_("Updates"), None)
+        self._services_box = self._section(_("Services"), self._refresh_services)
 
         self._updates: UpdatesResult | None = None
         self._refresh_kernel()
@@ -210,8 +219,8 @@ class SystemPage(Page):
             btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
             btn.add_css_class("flat")
             btn.set_valign(Gtk.Align.END)
-            btn.set_tooltip_text(f"Reload {title.lower()}")
-            btn.connect("clicked", lambda *_: refresh())
+            btn.set_tooltip_text(_("Reload {section}").format(section=title.lower()))
+            btn.connect("clicked", lambda *_args: refresh())
             header.append(btn)
         self._body.append(header)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -224,13 +233,15 @@ class SystemPage(Page):
             box.remove(child)
 
     def _run(self, work: Callable[[], RunResult], done_msg: str, then: Callable[[], Any]) -> None:
-        self._status.set_text("Working…")
+        self._status.set_text(_("Working…"))
 
         def _done(result: RunResult) -> None:
             if result.ok:
                 self._status.set_text(f"✔ {done_msg}")
             else:
-                self._status.set_text(f"✘ {result.message.splitlines()[-1] if result.message else 'Failed'}")
+                self._status.set_text(
+                    f"✘ {result.message.splitlines()[-1] if result.message else _('Failed')}"
+                )
                 logger.warning("%s", result.message)
             then()
 
@@ -247,32 +258,39 @@ class SystemPage(Page):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
         if st.reboot_required:
             card.add_css_class("sys-warning")
-            text.append(_label("⚠ Reboot pending", "sys-bad"))
+            text.append(_label("⚠ " + _("Reboot pending"), "sys-bad"))
             text.append(_label(
-                f"The running kernel ({st.running}) was updated and its modules were "
-                "removed. Until you reboot, loading new modules fails (e.g. mounting "
-                "NTFS disks, Docker networking, USB devices).",
+                _(
+                    "The running kernel ({version}) was updated and its modules were "
+                    "removed. Until you reboot, loading new modules fails (e.g. mounting "
+                    "NTFS disks, Docker networking, USB devices)."
+                ).format(version=st.running),
                 "sys-dim", wrap=True,
             ))
-            reboot = Gtk.Button(label="Reboot…", valign=Gtk.Align.CENTER)
+            reboot = Gtk.Button(label=_("Reboot…"), valign=Gtk.Align.CENTER)
             reboot.add_css_class("destructive-action")
             reboot.connect("clicked", self._on_reboot)
             card.append(text)
             card.append(reboot)
         else:
             card.add_css_class("sys-card")
-            text.append(_label("✔ No reboot needed", "sys-ok"))
+            text.append(_label("✔ " + _("No reboot needed"), "sys-ok"))
             other = [k for k in st.installed if k != st.running]
-            extra = f" · also installed: {', '.join(other)}" if other else ""
-            text.append(_label(f"Running kernel {st.running}{extra}", "sys-dim", wrap=True))
+            if other:
+                running = _("Running kernel {version} · also installed: {others}").format(
+                    version=st.running, others=", ".join(other)
+                )
+            else:
+                running = _("Running kernel {version}").format(version=st.running)
+            text.append(_label(running, "sys-dim", wrap=True))
             card.append(text)
         self._kernel_box.append(card)
 
     def _on_reboot(self, _btn) -> None:
         dialog = Gtk.AlertDialog(
-            message="Reboot now?",
-            detail="Save your work first. Open applications will be closed.",
-            buttons=["Cancel", "Reboot"],
+            message=_("Reboot now?"),
+            detail=_("Save your work first. Open applications will be closed."),
+            buttons=[_("Cancel"), _("Reboot")],
             cancel_button=0,
             default_button=0,
         )
@@ -295,7 +313,7 @@ class SystemPage(Page):
         try:
             parts = list_partitions()
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            self._disks_box.append(_label(f"Could not list disks: {exc}", "sys-bad", wrap=True))
+            self._disks_box.append(_label(_("Could not list disks: {error}").format(error=exc), "sys-bad", wrap=True))
             return
         entries = read_fstab()
         for part in parts:
@@ -310,16 +328,16 @@ class SystemPage(Page):
         title.append(_label(part.display_name, "sys-title"))
         badges = [part.fstype, human_size(part.size)]
         if part.is_system:
-            badges.append("system")
+            badges.append(_("system"))
         if part.removable:
-            badges.append("removable")
+            badges.append(_("removable"))
         if in_fstab:
-            badges.append("mounts at boot")
+            badges.append(_("mounts at boot"))
         for b in badges:
             title.append(_label(b, "sys-badge"))
         info.append(title)
 
-        where = ", ".join(part.mountpoints) if part.mounted else "Not mounted"
+        where = ", ".join(part.mountpoints) if part.mounted else _("Not mounted")
         info.append(_label(f"{part.path} · {where}", "sys-dim", wrap=True))
         frac = part.usage_fraction
         if frac is not None:
@@ -327,29 +345,36 @@ class SystemPage(Page):
             bar.set_size_request(-1, 6)
             info.append(bar)
             info.append(_label(
-                f"{human_size(part.used)} used · {human_size(part.avail)} free", "sys-dim"
+                _("{used} used · {free} free").format(
+                    used=human_size(part.used), free=human_size(part.avail)
+                ),
+                "sys-dim",
             ))
         row.append(info)
 
         actions = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         if not part.mounted:
-            btn = Gtk.Button(label="Mount")
-            btn.connect("clicked", lambda *_: self._run(
-                lambda: run_user(mount_command(part)), f"Mounted {part.display_name}",
+            btn = Gtk.Button(label=_("Mount"))
+            btn.connect("clicked", lambda *_args: self._run(
+                lambda: run_user(mount_command(part)),
+                _("Mounted {name}").format(name=part.display_name),
                 self._refresh_disks,
             ))
             actions.append(btn)
         elif part.can_unmount:
-            btn = Gtk.Button(label="Unmount")
-            btn.connect("clicked", lambda *_: self._run(
-                lambda: run_user(unmount_command(part)), f"Unmounted {part.display_name}",
+            btn = Gtk.Button(label=_("Unmount"))
+            btn.connect("clicked", lambda *_args: self._run(
+                lambda: run_user(unmount_command(part)),
+                _("Unmounted {name}").format(name=part.display_name),
                 self._refresh_disks,
             ))
             actions.append(btn)
         if part.can_auto_mount and not in_fstab:
-            btn = Gtk.Button(label="Mount at boot…")
-            btn.set_tooltip_text("Add it to /etc/fstab (with nofail, so boot never waits for it)")
-            btn.connect("clicked", lambda *_: self._on_auto_mount(part))
+            btn = Gtk.Button(label=_("Mount at boot…"))
+            btn.set_tooltip_text(
+                _("Add it to /etc/fstab (with nofail, so boot never waits for it)")
+            )
+            btn.connect("clicked", lambda *_args: self._on_auto_mount(part))
             actions.append(btn)
         row.append(actions)
         return row
@@ -369,19 +394,22 @@ class SystemPage(Page):
             cmd = add_fstab_command(current["line"], current["mp"])
             self._run(
                 lambda: run_privileged(cmd),
-                f"{part.display_name} will mount at {current['mp']} on every boot",
+                _("{name} will mount at {path} on every boot").format(
+                    name=part.display_name, path=current["mp"]
+                ),
                 self._refresh_disks,
             )
 
         _ConfirmDialog(
             self.get_root(),
-            "Mount at boot",
-            f"Mount {part.display_name} ({part.fstype}, {human_size(part.size)}) "
-            "automatically at startup. A backup of /etc/fstab is made first, and the "
-            "entry uses nofail so the system still boots if the disk is missing.\n\n"
-            "Mount point:",
+            _("Mount at boot"),
+            _(
+                "Mount {name} ({fstype}, {size}) automatically at startup. A backup of "
+                "/etc/fstab is made first, and the entry uses nofail so the system still "
+                "boots if the disk is missing.\n\nMount point:"
+            ).format(name=part.display_name, fstype=part.fstype, size=human_size(part.size)),
             "",
-            "Add to fstab",
+            _("Add to fstab"),
             _apply,
             entry_text=default_mountpoint(part),
             on_entry_changed=_preview,
@@ -400,29 +428,30 @@ class SystemPage(Page):
         if checking:
             spinner = Gtk.Spinner(spinning=True)
             top.append(spinner)
-            top.append(_label("Checking for updates…", hexpand=True))
+            top.append(_label(_("Checking for updates…"), hexpand=True))
         elif result is None:
-            top.append(_label("Not checked yet.", "sys-dim", hexpand=True))
+            top.append(_label(_("Not checked yet."), "sys-dim", hexpand=True))
         else:
             if result.total:
                 parts = []
                 if result.available:
-                    parts.append(f"{len(result.repo)} from the repositories")
+                    parts.append(_("{count} from the repositories").format(count=len(result.repo)))
                 if result.aur:
-                    parts.append(f"{len(result.aur)} from the AUR")
+                    parts.append(_("{count} from the AUR").format(count=len(result.aur)))
                 summary = ", ".join(parts)
-                top.append(_label(f"⬆ {result.total} updates: {summary}", "sys-bad", hexpand=True))
+                text = _("{total} updates: {summary}").format(total=result.total, summary=summary)
+                top.append(_label(f"⬆ {text}", "sys-bad", hexpand=True))
             elif result.available:
-                top.append(_label("✔ System is up to date", "sys-ok", hexpand=True))
+                top.append(_label("✔ " + _("System is up to date"), "sys-ok", hexpand=True))
             else:
-                top.append(_label("Repository updates unknown", "sys-dim", hexpand=True))
+                top.append(_label(_("Repository updates unknown"), "sys-dim", hexpand=True))
 
-        check = Gtk.Button(label="Check")
+        check = Gtk.Button(label=_("Check"))
         check.set_sensitive(not checking)
-        check.connect("clicked", lambda *_: self._check_updates())
+        check.connect("clicked", lambda *_args: self._check_updates())
         top.append(check)
         if result is not None and result.total:
-            upd = Gtk.Button(label="Update in terminal")
+            upd = Gtk.Button(label=_("Update in terminal"))
             upd.connect("clicked", self._on_update_terminal)
             top.append(upd)
         card.append(top)
@@ -430,15 +459,17 @@ class SystemPage(Page):
         if result is not None:
             if not result.available:
                 card.append(_label(
-                    "Install pacman-contrib (it provides checkupdates) to see "
-                    "pending updates from the official repositories.",
+                    _(
+                        "Install pacman-contrib (it provides checkupdates) to see "
+                        "pending updates from the official repositories."
+                    ),
                     "sys-dim", wrap=True,
                 ))
             if result.error:
                 card.append(_label(result.error, "sys-bad", wrap=True))
             pkgs = [*result.repo, *result.aur]
             if pkgs:
-                exp = Gtk.Expander(label="Show packages")
+                exp = Gtk.Expander(label=_("Show packages"))
                 lines = [f"{u.name}  {u.old} → {u.new}{'  (AUR)' if u.aur else ''}" for u in pkgs]
                 lbl = _label("\n".join(lines), "sys-mono")
                 lbl.set_selectable(True)
@@ -460,7 +491,7 @@ class SystemPage(Page):
             (t for t in _TERMINALS if shutil.which(t)), None
         )
         if term is None:
-            self._status.set_text("✘ No terminal emulator found")
+            self._status.set_text("✘ " + _("No terminal emulator found"))
             return
         cmd = "paru" if shutil.which("paru") else "yay" if shutil.which("yay") else "sudo pacman -Syu"
         script = f'{cmd}; echo; read -rp "Press Enter to close… " _'
@@ -478,10 +509,10 @@ class SystemPage(Page):
         try:
             states = list_services()
         except (OSError, subprocess.SubprocessError) as exc:
-            self._services_box.append(_label(f"Could not read services: {exc}", "sys-bad"))
+            self._services_box.append(_label(_("Could not read services: {error}").format(error=exc), "sys-bad"))
             return
         if not states:
-            self._services_box.append(_label("No known heavy services installed.", "sys-dim"))
+            self._services_box.append(_label(_("No known heavy services installed."), "sys-dim"))
             return
         for st in states:
             self._services_box.append(self._service_row(st))
@@ -490,13 +521,13 @@ class SystemPage(Page):
         row = Gtk.Box(spacing=12)
         row.add_css_class("sys-card")
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
-        info.append(_label(st.service.title, "sys-title"))
-        state = "running" if st.running else st.active
-        boot = "starts at boot" if st.enabled_at_boot else "manual start"
+        info.append(_label(_(st.service.title), "sys-title"))
+        state = _("running") if st.running else st.active  # systemd state as-is
+        boot = _("starts at boot") if st.enabled_at_boot else _("manual start")
         info.append(_label(f"{st.service.unit} · {state} · {boot}", "sys-dim"))
         row.append(info)
 
-        boot_check = Gtk.CheckButton(label="At boot", active=st.enabled_at_boot)
+        boot_check = Gtk.CheckButton(label=_("At boot"), active=st.enabled_at_boot)
         boot_check.set_valign(Gtk.Align.CENTER)
         boot_check.set_sensitive(st.enabled not in ("static", "masked", "indirect", "alias"))
         boot_check.connect("toggled", lambda b: self._service_action(
@@ -505,7 +536,7 @@ class SystemPage(Page):
         row.append(boot_check)
 
         switch = Gtk.Switch(active=st.running, valign=Gtk.Align.CENTER)
-        switch.set_tooltip_text("Start / stop now")
+        switch.set_tooltip_text(_("Start / stop now"))
         switch.connect("state-set", lambda _s, on: (
             self._service_action(st, "start" if on else "stop"), False
         )[1])
@@ -516,6 +547,6 @@ class SystemPage(Page):
         argv = service_command(st, action)
         self._run(
             lambda: run_user(argv, timeout=120),
-            f"{st.service.title}: {action} done",
+            _(_SERVICE_DONE[action]).format(service=_(st.service.title)),
             self._refresh_services,
         )

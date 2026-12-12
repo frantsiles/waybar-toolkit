@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.keybinds.backend import (  # noqa: E402
     CATEGORIES,
     Keybind,
@@ -62,8 +63,8 @@ CSS = """
 }
 """
 
-_ALL = "All categories"
-_DESCRIPTION_HINT = (
+_ALL = N_("All categories")
+_DESCRIPTION_HINT = N_(
     "{missing} of {total} keybinds have no description, so Hyprland cannot "
     "say what they do. Add one in hyprland.lua: "
     'hl.bind(keys, dispatcher, {{ description = "Open terminal" }})'
@@ -73,7 +74,7 @@ _DESCRIPTION_HINT = (
 class KeybindsPage(Page):
     """Keybinds grouped by category, with search and Markdown export."""
 
-    TITLE = "Keybinds"
+    TITLE = N_("Keybinds")
     DEFAULT_SIZE = (760, 600)
     CSS = CSS
 
@@ -95,26 +96,28 @@ class KeybindsPage(Page):
         toolbar.set_margin_top(10)
         toolbar.set_margin_bottom(6)
 
-        self._search = Gtk.SearchEntry(placeholder_text="Search keys or actions…")
+        self._search = Gtk.SearchEntry(placeholder_text=_("Search keys or actions…"))
         self._search.set_hexpand(True)
-        self._search.connect("search-changed", lambda *_: self._rebuild())
+        self._search.connect("search-changed", lambda *_args: self._rebuild())
         toolbar.append(self._search)
 
-        self._category = Gtk.DropDown.new_from_strings([_ALL, *CATEGORIES])
-        self._category.connect("notify::selected", lambda *_: self._rebuild())
+        self._category = Gtk.DropDown.new_from_strings(
+            [_(_ALL), *(_(c) for c in CATEGORIES)]
+        )
+        self._category.connect("notify::selected", lambda *_args: self._rebuild())
         toolbar.append(self._category)
 
-        self._missing_only = Gtk.CheckButton(label="Without description")
-        self._missing_only.connect("toggled", lambda *_: self._rebuild())
+        self._missing_only = Gtk.CheckButton(label=_("Without description"))
+        self._missing_only.connect("toggled", lambda *_args: self._rebuild())
         toolbar.append(self._missing_only)
 
         refresh = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
-        refresh.set_tooltip_text("Reload keybinds from Hyprland")
-        refresh.connect("clicked", lambda *_: self._load())
+        refresh.set_tooltip_text(_("Reload keybinds from Hyprland"))
+        refresh.connect("clicked", lambda *_args: self._load())
         toolbar.append(refresh)
 
-        export = Gtk.Button(label="Export…")
-        export.set_tooltip_text("Save a Markdown cheatsheet")
+        export = Gtk.Button(label=_("Export…"))
+        export.set_tooltip_text(_("Save a Markdown cheatsheet"))
         export.connect("clicked", self._on_export)
         toolbar.append(export)
 
@@ -153,7 +156,7 @@ class KeybindsPage(Page):
     def _keycaps(self, bind: Keybind) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         box.set_size_request(230, -1)
-        parts = [*bind.modifiers, bind.key_label]
+        parts = [*bind.modifiers, bind.display_key_label]
         for i, part in enumerate(parts):
             if i:
                 plus = Gtk.Label(label="+")
@@ -172,15 +175,15 @@ class KeybindsPage(Page):
 
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         text.set_hexpand(True)
-        summary = Gtk.Label(label=bind.summary, xalign=0)
+        summary = Gtk.Label(label=bind.display_summary, xalign=0)
         summary.set_wrap(True)
         summary.add_css_class("kb-summary" if bind.has_description else "kb-missing")
         text.append(summary)
         # Without a description the summary already names the dispatcher
         details = [bind.dispatcher] if bind.has_description else []
         if bind.submap:
-            details.append(f"submap: {bind.submap}")
-        details.extend(bind.flags)
+            details.append(_("submap: {name}").format(name=bind.submap))
+        details.extend(bind.display_flags)
         if details:
             flags = Gtk.Label(label=" · ".join(details), xalign=0)
             flags.add_css_class("kb-flags")
@@ -204,7 +207,7 @@ class KeybindsPage(Page):
         missing = sum(not b.has_description for b in self._binds)
         if missing:
             self._hint.set_text(
-                _DESCRIPTION_HINT.format(missing=missing, total=len(self._binds))
+                _(_DESCRIPTION_HINT).format(missing=missing, total=len(self._binds))
             )
         self._hint.set_visible(bool(missing))
         self._rebuild()
@@ -228,27 +231,31 @@ class KeybindsPage(Page):
 
         visible = self._visible_binds()
         for category, items in group_by_category(visible):
-            header = Gtk.Label(label=f"{category}  ({len(items)})", xalign=0)
+            header = Gtk.Label(label=f"{_(category)}  ({len(items)})", xalign=0)
             header.add_css_class("kb-category")
             self._list.append(header)
             for bind in items:
                 self._list.append(self._row(bind))
 
         if not visible and self._binds:
-            empty = Gtk.Label(label="No keybinds match.")
+            empty = Gtk.Label(label=_("No keybinds match."))
             empty.add_css_class("dim-label")
             empty.set_margin_top(24)
             self._list.append(empty)
 
         if not keep_status:
-            self._status.set_text(f"{len(visible)} of {len(self._binds)} keybinds")
+            self._status.set_text(
+                _("{shown} of {total} keybinds").format(
+                    shown=len(visible), total=len(self._binds)
+                )
+            )
 
     # ------------------------------------------------------------------
     # Export
     # ------------------------------------------------------------------
 
     def _on_export(self, _btn) -> None:
-        dialog = Gtk.FileDialog(title="Export keybinds")
+        dialog = Gtk.FileDialog(title=_("Export keybinds"))
         dialog.set_initial_name("hyprland-keybinds.md")
         dialog.set_initial_folder(Gio.File.new_for_path(str(Path.home())))
         dialog.save(self.get_root(), None, self._on_export_done)
@@ -264,6 +271,11 @@ class KeybindsPage(Page):
         try:
             Path(path).write_text(to_markdown(self._binds), encoding="utf-8")
         except OSError as exc:
-            self._status.set_text(f"✘ Could not save: {exc}")
+            self._status.set_text("✘ " + _("Could not save: {error}").format(error=exc))
             return
-        self._status.set_text(f"✔ Exported {len(self._binds)} keybinds to {path}")
+        self._status.set_text(
+            "✔ "
+            + _("Exported {count} keybinds to {path}").format(
+                count=len(self._binds), path=path
+            )
+        )
