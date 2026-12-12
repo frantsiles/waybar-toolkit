@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
 ### Added
 - **Resources** page (`-r` / `--resources`): live cards for processor (load, temperature, pressure), memory (swap, pressure), disks (read/write per physical disk with model and size, NVMe temperature, I/O pressure), network (download/upload per physical interface), each GPU (use, VRAM, temperature, power and the processes using its memory) and the battery (state, watts, time left), plus every hwmon temperature. Sampled in a background thread every 2 s.
   - NVIDIA through `nvidia-smi` (`pmon` for per-process VRAM); AMD/Intel through sysfs. A runtime-suspended NVIDIA GPU is shown as asleep instead of being woken up.
