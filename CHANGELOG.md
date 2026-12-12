@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-11
+
 ### Changed
 - Utilities now open inside the hub window instead of separate windows. A **← Back** button (or Esc / Alt+Left / the mouse back button) returns to the hub. `--monitors`, `--processes`, `--waybar` and `--defaults` open the hub window on that utility; if the app is already running (e.g. a second click in Waybar), the existing window switches to it instead of opening another window. The process list stops refreshing as soon as you leave it.
 
