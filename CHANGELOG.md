@@ -1,6 +1,15 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- Processes → **Apps** view (now the default): one row per Hyprland app (from `hyprctl clients -j`) with its desktop name, icon, window title and workspace, adding up the CPU/RAM of every process under it. **Show** focuses its window and **Close** asks it to close (Lua dispatchers, with a fallback to the classic `focuswindow`/`closewindow`). Processes without a window are listed under "Other processes". Apps start folded.
+- Processes: **priority (nice)** and **CPU affinity** controls in the details panel.
+- Processes: kernel threads are hidden unless "Kernel threads" is ticked; a **pause** button freezes the list.
+
+### Fixed
+- The Processes page used a lot of CPU, and more the longer it stayed open: every 2 s it emptied the list and created new widgets for every row. Rows are now created once and updated in place (items are reused, so a re-sort only moves them), and `/proc` is read with plain string paths. Refresh work went from ~160 ms to ~25 ms; the open page now uses about 1.5 % of a CPU core.
+- The empty details box is no longer shown when nothing is selected.
+
 ## [0.6.0] - 2026-12-12
 
 ### Added

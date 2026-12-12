@@ -113,11 +113,15 @@ def _uid_to_user(uid: int) -> str:
 PROC = Path("/proc")
 
 
-def _read_file(path: Path) -> str | None:
-    """Read a proc file, returning None on any error."""
+def _read_file(path: str | Path) -> str | None:
+    """Read a proc file, returning None on any error.
+
+    Takes plain strings in the hot loop: pathlib costs more than the read.
+    """
     try:
-        return path.read_text()
-    except (OSError, PermissionError):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
         return None
 
 
@@ -127,12 +131,12 @@ def _parse_proc_stat_line(line: str) -> tuple[int, ...]:
     return tuple(int(p) for p in parts[1:])
 
 def _read_proc_stat_snapshot(
-    pid_dir: Path,
+    pid_dir: str,
 ) -> tuple[str, int, str, int, int, int] | None:
     """Read dynamic process fields from /proc/<pid>/stat."""
 
     # --- /proc/<pid>/stat ---
-    stat_text = _read_file(pid_dir / "stat")
+    stat_text = _read_file(f"{pid_dir}/stat")
     if not stat_text:
         return None
 
@@ -157,9 +161,9 @@ def _read_proc_stat_snapshot(
     return comm, ppid, state, utime, stime, threads
 
 
-def _read_proc_cmdline(pid_dir: Path, comm: str) -> str:
+def _read_proc_cmdline(pid_dir: str, comm: str) -> str:
     """Read process cmdline once; fallback to [comm] if missing."""
-    cmdline_text = _read_file(pid_dir / "cmdline")
+    cmdline_text = _read_file(f"{pid_dir}/cmdline")
     if cmdline_text:
         cmdline = cmdline_text.replace("\x00", " ").strip()
         if cmdline:
@@ -167,9 +171,9 @@ def _read_proc_cmdline(pid_dir: Path, comm: str) -> str:
     return f"[{comm}]"
 
 
-def _read_proc_rss_kb(pid_dir: Path, page_size_kb: int) -> int:
+def _read_proc_rss_kb(pid_dir: str, page_size_kb: int) -> int:
     """Read RSS memory from /proc/<pid>/statm in KiB."""
-    statm_text = _read_file(pid_dir / "statm")
+    statm_text = _read_file(f"{pid_dir}/statm")
     if not statm_text:
         return 0
     try:
@@ -211,10 +215,11 @@ class ProcessBackend:
             mem_total = self._get_mem_total_kb()
 
             procs: list[ProcessInfo] = []
-            for entry in PROC.iterdir():
-                if not entry.name.isdigit():
+            for name in os.listdir(PROC):
+                if not name.isdigit():
                     continue
-                pid = int(entry.name)
+                pid = int(name)
+                entry = f"/proc/{name}"
                 snapshot = _read_proc_stat_snapshot(entry)
                 if snapshot is None:
                     continue
@@ -226,7 +231,10 @@ class ProcessBackend:
                     or static_info.name != comm
                     or static_info.ppid != ppid
                 ):
-                    uid = entry.stat().st_uid
+                    try:
+                        uid = os.stat(entry).st_uid
+                    except OSError:
+                        continue
                     static_info = _ProcStaticInfo(
                         ppid=ppid,
                         name=comm,
@@ -345,7 +353,7 @@ class ProcessBackend:
             load_avg = os.getloadavg()
 
             # --- Process count ---
-            proc_count = sum(1 for e in PROC.iterdir() if e.name.isdigit())
+            proc_count = sum(1 for n in os.listdir(PROC) if n.isdigit())
 
             return SystemStats(
                 cpu_percent_total=cpu_total,

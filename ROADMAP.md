@@ -187,6 +187,34 @@ Settings de ML4W.
   `~/.icons/default` y el cursor de `hyprland.lua`; botón Revertir y
   acceso directo a `nwg-look`.
 
+## Fase 10 — Procesos: rendimiento y apps ✅
+
+> Hecha (módulo **Processes**).
+
+- La lista ya no se reconstruye en cada actualización: las filas se
+  reutilizan y se actualizan en su sitio, y la lectura de `/proc` usa
+  rutas de texto. La página abierta pasa de ~9 % de CPU (y creciendo con
+  el tiempo) a ~1,5 %.
+- Vista **Apps** (por defecto): una fila por app de Hyprland con icono,
+  título y espacio de trabajo, sumando todos sus procesos; botones
+  Mostrar (enfocar ventana) y Cerrar (cierre ordenado); "Otros procesos"
+  agrupa lo que no tiene ventana.
+- Hilos del kernel ocultos por defecto, botón de pausa, y prioridad
+  (nice) y afinidad de CPU en el panel de detalles.
+
+## Fase 11 — Recursos del sistema
+
+> Siguiente. Ideas tomadas de Mission Center, Resources, btop y bottom.
+
+- Gráficas de **disco** (`/proc/diskstats`) y **red** (`/proc/net/dev`),
+  y columnas de lectura/escritura de disco por proceso (`/proc/PID/io`).
+- **GPU**: uso y VRAM (`nvidia-smi` / `/sys/class/drm`) y procesos que la
+  usan (`/proc/PID/fdinfo`).
+- **Temperaturas** (`/sys/class/hwmon`) y **batería** (`power_supply`).
+- **Presión** (PSI, `/proc/pressure/*`): si el sistema está realmente
+  atascado esperando CPU, memoria o disco.
+- Reutilizar estos datos en el módulo de Waybar (`waybar-toolkit-stats`).
+
 ## Más adelante (backlog)
 
 - (vacío — todas las ideas del backlog original están hechas)
