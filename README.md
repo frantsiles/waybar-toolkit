@@ -38,6 +38,12 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Backups** — Create timestamped backups and restore them from the UI
 - **Simple first version** — Focused on top-level nodes for fast and safe iteration
 
+### Default Apps
+- **Per-category defaults** — Web browser, email, file manager, text editor, PDF, images, video, music and archives
+- **One choice, all related types** — Picking a browser sets `http`, `https` and HTML together (only the types the app supports)
+- **Mixed-state warning** — Flags categories whose types currently open with different apps
+- **Standard storage** — Writes `~/.config/mimeapps.list` via Gio, like `xdg-mime default`
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -206,6 +212,10 @@ waybar-toolkit --processes
 # Open Waybar Config Manager directly
 waybar-toolkit -w
 waybar-toolkit --waybar
+
+# Open Default Apps directly
+waybar-toolkit -d
+waybar-toolkit --defaults
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats

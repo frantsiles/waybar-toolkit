@@ -1,6 +1,9 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- Default Apps manager (`waybar-toolkit --defaults`, or the 🧩 tile in the hub): pick the app that opens links, folders, text, PDFs, images, video, audio, archives and `mailto:` links. Each category sets every MIME type the chosen app supports through Gio (same `~/.config/mimeapps.list` as `xdg-mime`), flags categories whose types open with different apps, lists `NoDisplay` handlers such as imv, and warns when a desktop-specific `<desktop>-mimeapps.list` would override the choice.
+
 ### Fixed
 - Applying monitor changes on Hyprland with a Lua config (0.57+, `hyprland.lua`) now works: requests are sent as `hyprctl eval hl.monitor({...})` instead of `keyword monitor`, which those versions reject with "unknown request". Any hyprctl reply other than `ok` is now reported as an error instead of being ignored (hyprctl exits 0 even on failure).
 - Monitor Manager fits narrow (tiled) windows: the toolbar wraps onto two rows instead of forcing a minimum width wider than the window, which clipped the layout canvas, the profile controls and the Apply button. The canvas always scales the whole layout to fit (no forced minimum rectangle size) and handles negative monitor positions.
