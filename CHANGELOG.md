@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 ### Added
 - Processes → **Apps** view (now the default): one row per Hyprland app (from `hyprctl clients -j`) with its desktop name, icon, window title and workspace, adding up the CPU/RAM of every process under it. **Show** focuses its window and **Close** asks it to close (Lua dispatchers, with a fallback to the classic `focuswindow`/`closewindow`). Processes without a window are listed under "Other processes". Apps start folded.
 - Processes: **priority (nice)** and **CPU affinity** controls in the details panel.
