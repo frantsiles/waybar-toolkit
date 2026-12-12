@@ -66,6 +66,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Live look & feel** — Gaps, border width, corner radius, window opacity, dim, shadows, blur and animations change instantly through `hyprctl eval` (Lua config, Hyprland 0.55+)
 - **Save or discard** — Save writes only the values you changed to `~/.config/hypr/waybar_toolkit_settings.lua`, loaded by one `pcall(require, …)` line added at the end of `hyprland.lua` (backed up first); Discard reloads your config; Reset saved removes the toolkit's overrides
 
+### Wallpapers
+- **Thumbnails** — Browse a folder (default `~/Pictures/Wallpapers`, remembered) as a grid of thumbnails
+- **Live, per monitor** — Click to apply on all monitors or just one, with fit mode (cover, contain, tile, fill), through `hyprctl hyprpaper wallpaper`
+- **Make permanent** — Rewrites the `wallpaper { … }` blocks of `hyprpaper.conf` (backed up first), keeping its other settings
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -288,6 +293,10 @@ waybar-toolkit --quick
 # Open Hyprland Settings (gaps, borders, blur, animations) directly
 waybar-toolkit -H
 waybar-toolkit --hyprsettings
+
+# Open Wallpapers (hyprpaper) directly
+waybar-toolkit -B
+waybar-toolkit --wallpapers
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats

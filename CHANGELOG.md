@@ -9,6 +9,7 @@
 - **System** utility (`--system` / `-s`): pending-reboot warning when the running kernel's modules are gone, disk list with mount/unmount (`udisksctl`) and "Mount at boot" (backs up `/etc/fstab` and appends a UUID entry with `nofail`; the commands are shown before `pkexec` asks for the password), pending repo/AUR updates, and start/stop/enable/disable for installed heavy services (Docker, Ollama, databases…).
 - **Quick Controls** utility (`--quick` / `-q`): default sound output and microphone (moving playing streams to the new device), per-device volume and mute via `pactl`, power profile via `powerprofilesctl`, and night light via `hyprsunset` when installed.
 - **Hyprland Settings** utility (`--hyprsettings` / `-H`): gaps, border width, rounding, opacity, dim, shadows, blur and animations applied live with `hyprctl eval`; **Save** writes only the changed values to `waybar_toolkit_settings.lua` (included at the end of `hyprland.lua`, which is backed up the first time), **Discard** reloads the config and **Reset saved** removes the toolkit's overrides.
+- **Wallpapers** utility (`--wallpapers` / `-B`): thumbnail grid of a wallpapers folder (remembered), applied live on all monitors or one with a fit mode through `hyprctl hyprpaper wallpaper`, and **Make permanent** to rewrite the `wallpaper` blocks of `hyprpaper.conf` (backed up; other settings kept).
 - `waybar_toolkit.utils.privileged`: runs root scripts through `pkexec` with values passed as arguments, never interpolated into shell code.
 
 ## [0.4.1] - 2026-12-11
