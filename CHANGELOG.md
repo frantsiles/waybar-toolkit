@@ -15,11 +15,10 @@
 
 ### Changed
 - Saving the Waybar config keeps the comments and formatting of `config.jsonc`: only the changed values are rewritten and new modules are appended. Before, every save rewrote the file as plain JSON and dropped all comments. Multi-bar configs still fall back to plain JSON.
+- All utility pages now derive from `waybar_toolkit.utils.page.Page`, which installs each page's stylesheet once per display. Before, every visit to a page added another `Gtk.CssProvider` to the display.
 
 ### Fixed
 - "Reload Waybar" (and "Save & Reload") sent SIGUSR2 to every process whose name contains "waybar" — including `waybar-toolkit` itself, which then exited. It now matches only the process named exactly `waybar`.
-
-- All utility pages now derive from `waybar_toolkit.utils.page.Page`, which installs each page's stylesheet once per display. Before, every visit to a page added another `Gtk.CssProvider` to the display.
 
 ### Documentation
 - README troubleshooting: rebuilding the Arch package after a Python minor-version upgrade.
