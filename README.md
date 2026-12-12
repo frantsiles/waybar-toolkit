@@ -9,12 +9,16 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 ### Process Manager
 - **Real-time system stats** — Live CPU and RAM charts with 2-minute history (Cairo rendering)
 - **Process list** — View all running processes with PID, name, user, CPU%, MEM%, and state
-- **Three view modes**:
+- **Four view modes**:
+  - **Apps** (default) — One row per Hyprland app with its icon, window title and workspace, adding up the CPU/RAM of all its processes (a browser's renderers, a terminal's shell…); **Show** jumps to its window, **Close** asks it to close. Processes without a window are grouped under "Other processes"
   - **Flat** — Sortable list (click column headers to sort by any field)
   - **Tree** — Hierarchical parent→child view with expand/collapse
   - **By User** — Grouped by user with collapsible sections and per-group stats
 - **Search & filter** — Instant search by process name, command, user, or PID
 - **Send signals** — SIGTERM, SIGKILL, SIGSTOP, SIGCONT, SIGHUP to selected process
+- **Priority and CPU affinity** — Change a process's nice value and which CPU cores it may use, from the details panel
+- **Kernel threads hidden** by default (one checkbox shows them), and a **pause** button to freeze the list while you look at it
+- **Light on resources** — Rows are updated in place instead of rebuilt; the page uses about 1–2 % of one CPU core while open
 - **Process details** — Full command line, executable path, working directory, threads, memory, open FDs, context switches
 - **Waybar stats module** — `custom/stats` showing CPU/RAM in the bar with rich tooltip
 - **No external dependencies** — reads directly from `/proc` (no `psutil` required)
