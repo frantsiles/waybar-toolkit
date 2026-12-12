@@ -16,6 +16,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.defaults.defaults_window import DefaultAppsPage  # noqa: E402
 from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
+from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
 from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
 from waybar_toolkit.waybar.waybar_window import WaybarConfigPage  # noqa: E402
@@ -88,6 +89,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("waybar", "📦", "Waybar", "Visual editor for waybar config", WaybarConfigPage),
     Utility("defaults", "🧩", "Default Apps", "Choose which app opens what", DefaultAppsPage),
     Utility("keybinds", "⌨", "Keybinds", "Search your Hyprland shortcuts", KeybindsPage),
+    Utility("system", "🛠", "System", "Reboot status, disks, updates, services", SystemPage),
 )
 
 # Big enough for the largest utility page, so switching never clips it

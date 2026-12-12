@@ -50,6 +50,13 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Descriptions** — Shows each bind's `description` (`hl.bind(keys, dispatcher, { description = "…" })` in `hyprland.lua`, `bindd` in `.conf`); binds without one are flagged
 - **Markdown export** — Save a cheatsheet of all keybinds
 
+### System
+- **Pending reboot** — Warns when the running kernel was upgraded and its modules removed (new modules such as NTFS or Docker networking fail until you reboot), with a Reboot button
+- **Disks** — Every filesystem with size, usage, mount points; mount/unmount with `udisksctl`; system partitions are protected
+- **Mount at boot** — Adds an `/etc/fstab` entry (UUID, `nofail`, `x-systemd.device-timeout=10s`, owner options for NTFS/exFAT/FAT) after backing up fstab; the exact commands are shown before `pkexec` asks for the password
+- **Updates** — Pending repository updates (`checkupdates`, from `pacman-contrib`) and AUR updates (`paru`/`yay`), with a button to update in a terminal
+- **Services** — Start/stop and enable/disable heavy services that are installed (Docker, Ollama, databases, libvirt, SSH…) through `systemctl` and polkit
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -260,6 +267,10 @@ waybar-toolkit --defaults
 # Open Keybinds directly
 waybar-toolkit -k
 waybar-toolkit --keybinds
+
+# Open System (reboot status, disks, updates, services) directly
+waybar-toolkit -s
+waybar-toolkit --system
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats

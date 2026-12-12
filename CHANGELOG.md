@@ -3,6 +3,8 @@
 
 ### Added
 - **Keybinds** utility (`--keybinds` / `-k`): searchable list of the running Hyprland's keybinds from `hyprctl binds -j`, grouped by category, with readable key combos, flags (works when locked, repeats…), a filter for binds without a description and Markdown cheatsheet export. With a Lua config Hyprland does not report what an `exec_cmd` bind runs, so the page explains how to add `description = "…"` to each `hl.bind`.
+- **System** utility (`--system` / `-s`): pending-reboot warning when the running kernel's modules are gone, disk list with mount/unmount (`udisksctl`) and "Mount at boot" (backs up `/etc/fstab` and appends a UUID entry with `nofail`; the commands are shown before `pkexec` asks for the password), pending repo/AUR updates, and start/stop/enable/disable for installed heavy services (Docker, Ollama, databases…).
+- `waybar_toolkit.utils.privileged`: runs root scripts through `pkexec` with values passed as arguments, never interpolated into shell code.
 
 ## [0.4.1] - 2026-12-11
 
