@@ -27,7 +27,7 @@ Pequeños arreglos que hacen más fáciles todas las fases siguientes.
 - [ ] **Clase base `Page`**: `TITLE`, `DEFAULT_SIZE` y un helper que
       instale el CSS **una sola vez** por display (hoy cada vez que se abre
       un módulo se añade otro `CssProvider`).
-- [ ] **Acciones con privilegios**: un helper común con `pkexec`
+- [x] **Acciones con privilegios** (`utils/privileged.py`, fase 2): un helper común con `pkexec`
       (polkit) para lo que necesite root (fstab, servicios del sistema),
       mostrando siempre qué se va a ejecutar antes de pedir la contraseña.
 - [ ] **Idioma**: decidir si la interfaz se queda en inglés o se traduce
@@ -68,7 +68,10 @@ el buscador filtra al momento, los que no tienen descripción aparecen
 marcados, y hay tests del parser de `hyprctl binds -j` con datos de
 ejemplo.
 
-## Fase 2 — v0.6.0: Sistema y mantenimiento
+## Fase 2 — v0.6.0: Sistema y mantenimiento ✅
+
+> Hecha (módulo **System**, `waybar-toolkit -s`). Pendiente opcional: indicador
+> de reinicio pendiente en Waybar.
 
 **Objetivo:** detectar y arreglar desde la GUI los problemas que hoy
 obligan a ir a la terminal. Es la parte más propia del proyecto: no hay
