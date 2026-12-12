@@ -71,6 +71,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Live, per monitor** — Click to apply on all monitors or just one, with fit mode (cover, contain, tile, fill), through `hyprctl hyprpaper wallpaper`
 - **Make permanent** — Rewrites the `wallpaper { … }` blocks of `hyprpaper.conf` (backed up first), keeping its other settings
 
+### Startup Apps
+- **What starts at login** — Lists the programs in Hyprland's autostart (`hl.on("hyprland.start", …)` in `hyprland.lua`, or `exec-once =` in `hyprland.conf`) with whether each one is running now
+- **On/off without losing it** — Turning one off comments its line out; add or remove commands; changes are saved to your config after a backup
+- **Right now** — Start, stop or re-run a program immediately (`systemctl --user start …` entries are stopped through systemd)
+
 ### Settings & language
 - **English or Spanish** — The interface is available in English and Spanish. Pick a language in **Settings** (⚙ in the hub) or leave it on *Automatic* to follow the system locale (`LANG`); it switches immediately and is saved in `~/.config/waybar-toolkit/settings.json`
 
@@ -318,6 +323,10 @@ waybar-toolkit --hyprsettings
 # Open Wallpapers (hyprpaper) directly
 waybar-toolkit -B
 waybar-toolkit --wallpapers
+
+# Open Startup Apps directly
+waybar-toolkit -a
+waybar-toolkit --startup
 
 # Open Settings (interface language) directly
 waybar-toolkit -S

@@ -145,6 +145,15 @@ Settings de ML4W.
   soporte opcional para swww/awww.
 - Fondo por monitor y "hacer permanente" en la config de hyprpaper.
 
+## Fase 6 — Apps de inicio ✅
+
+> Hecha (módulo **Startup Apps**, `waybar-toolkit -a`).
+
+- Lista lo que Hyprland arranca al iniciar sesión (bloque
+  `hl.on("hyprland.start", …)` o `exec-once =`) con su estado actual.
+- Activar/desactivar (comenta la línea), añadir y quitar, con copia de
+  seguridad al guardar; iniciar, detener o ejecutar ahora.
+
 ## Más adelante (backlog)
 
 - **Waybar avanzado:** catálogo de módulos con plantillas y edición de
@@ -152,7 +161,6 @@ Settings de ML4W.
 - **Monitores nivel 2:** asignar espacios de trabajo a monitores y
   cambiar de perfil solo al conectar o desconectar una pantalla
   (estilo kanshi / nwg-displays).
-- **Apps de inicio:** gestionar lo que arranca con la sesión.
 - **Apariencia GTK:** tema, iconos, cursor y fuentes. Baja prioridad:
   `nwg-look` ya está instalado; como mínimo, un acceso directo a él.
 

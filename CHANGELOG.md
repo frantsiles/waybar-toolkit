@@ -2,6 +2,7 @@
 ## [Unreleased]
 
 ### Added
+- **Startup Apps** page (`-a` / `--startup`): lists what Hyprland starts at login (`hl.on("hyprland.start", …)` in Lua configs, `exec-once` in `.conf`) with each program's running state. Turn entries off (the line is commented out) or on, add and remove commands, and save to the config with a backup; start, stop or re-run a program right now.
 - Spanish interface translation. Every page, dialog, status message and the `--help` text are available in English and Spanish.
 - **Settings** page (⚙ in the hub, `-S` / `--settings`) with an interface-language picker: Automatic (follows `LANG`), English or Español. The change applies immediately and is saved in `~/.config/waybar-toolkit/settings.json`.
 - Keybinds search matches both the English and the translated text; the Markdown export uses the selected language.
