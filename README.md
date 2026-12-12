@@ -35,10 +35,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Automatic profiles** — Like kanshi: mark profiles as automatic and Hyprland applies the one whose monitors are exactly the connected ones whenever a display is plugged in or out (`monitor.added` / `monitor.removed` handlers in `waybar_toolkit_autoprofiles.lua`; Lua configs, Hyprland ≥ 0.55)
 
 ### Waybar Config Manager
-- **Visual node blocks** — View top-level Waybar config nodes as clickable cards
-- **Per-node editor popup** — Click a node to open and edit its JSON value
-- **Backups** — Create timestamped backups and restore them from the UI
-- **Simple first version** — Focused on top-level nodes for fast and safe iteration
+- **Modules** — Reorder, move between left/center/right, add and remove modules of each bar
+- **Catalog** — Ready-made modules (battery, network, volume, clock, CPU, workspaces…) to add with one click; modules your bar already configures keep their settings, and missing requirements are flagged
+- **Style (CSS)** — Edit `style.css` with a live problem check, jump to (or create) the rule of any module, then save & apply (Waybar reloads at once); restore the previous version
+- **Keeps your comments** — Changes are written in place, so the comments and layout of a hand-written `config.jsonc` survive (multi-bar configs fall back to plain JSON)
+- **Backups** — Every save of the config or the style first copies it to `~/.config/waybar/backups/`
 
 ### Default Apps
 - **Per-category defaults** — Web browser, email, file manager, text editor, PDF, images, video, music and archives

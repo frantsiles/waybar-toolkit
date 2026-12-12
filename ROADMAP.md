@@ -164,10 +164,18 @@ Settings de ML4W.
   exactamente los conectados, al conectar o desconectar una pantalla
   (manejadores `monitor.added`/`monitor.removed`, sin proceso aparte).
 
+## Fase 8 — Waybar avanzado ✅
+
+> Hecha (Waybar → pestañas **Catálogo** y **Estilo (CSS)**).
+
+- Catálogo de ~20 módulos con ajustes predeterminados; no sobrescribe
+  bloques que ya existan y avisa si falta algo (batería, pactl…).
+- Editor de `style.css` con comprobación de errores, "Añadir regla" por
+  módulo, guardar y aplicar con copia de seguridad, restaurar anterior.
+- El guardado de `config.jsonc` ya conserva comentarios y formato.
+
 ## Más adelante (backlog)
 
-- **Waybar avanzado:** catálogo de módulos con plantillas y edición de
-  `style.css` con vista previa (estilo vsWaybar Studio / Cuttlefish).
 - **Apariencia GTK:** tema, iconos, cursor y fuentes. Baja prioridad:
   `nwg-look` ya está instalado; como mínimo, un acceso directo a él.
 

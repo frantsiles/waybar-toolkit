@@ -1,11 +1,13 @@
 """Waybar config backend — minimal, safe read/write for module management.
 
-Only modifies modules-left/center/right. All other keys are preserved
-as-is. JSONC comments are stripped on write (unavoidable with JSON).
+Changes are written in place (see :mod:`jsonc_edit`), so comments and
+formatting of a single-bar config survive; multi-bar configs, or edits
+that can't be done in place, fall back to plain JSON.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 from datetime import datetime
@@ -14,6 +16,7 @@ from typing import Any
 
 from waybar_toolkit.i18n import _
 from waybar_toolkit.utils.files import atomic_write
+from waybar_toolkit.waybar import jsonc_edit
 
 WAYBAR_SEARCH_PATHS: list[Path] = [
     Path.home() / ".config/waybar/config",
@@ -101,6 +104,8 @@ class WaybarConfig:
     def __init__(self, path: Path) -> None:
         self._path = path
         self._bars: list[dict[str, Any]] = []
+        self._raw = ""
+        self._original: list[dict[str, Any]] = []
         self._is_multi = False
         self._active = 0
         self.load()
@@ -118,12 +123,14 @@ class WaybarConfig:
         except json.JSONDecodeError as e:
             raise WaybarConfigError(_("Invalid JSON: {error}").format(error=e)) from e
 
+        self._raw = raw
         if isinstance(parsed, list):
             self._is_multi = True
             self._bars = parsed
         else:
             self._is_multi = False
             self._bars = [parsed]
+        self._original = copy.deepcopy(self._bars)
         self._active = min(self._active, len(self._bars) - 1)
 
     def select_bar(self, index: int) -> None:
@@ -162,6 +169,31 @@ class WaybarConfig:
     def set_modules(self, align: str, modules: list[str]) -> None:
         self._bar[align] = list(modules)
 
+    def module_names(self) -> set[str]:
+        """Modules used in any column or configured in the active bar."""
+        used = {m for align in ("modules-left", "modules-center", "modules-right")
+                for m in self.get_modules(align)}
+        defined = {k for k, v in self._bar.items() if isinstance(v, dict)}
+        return used | defined
+
+    def has_definition(self, name: str) -> bool:
+        return isinstance(self._bar.get(name), dict)
+
+    def set_definition(self, name: str, settings: dict[str, Any]) -> None:
+        self._bar[name] = copy.deepcopy(settings)
+
+    def render(self) -> tuple[str, bool]:
+        """New file text and whether comments/formatting were kept."""
+        if not self._is_multi:
+            try:
+                text = jsonc_edit.update(self._raw, self._original[0], self._bars[0])
+                if _parse_jsonc(text) == self._bars[0]:
+                    return text, True
+            except (jsonc_edit.JsoncEditError, json.JSONDecodeError, KeyError):
+                pass
+        root = self._bars if self._is_multi else self._bars[0]
+        return json.dumps(root, ensure_ascii=False, indent=4) + "\n", False
+
     # ------------------------------------------------------------------
     # Persistence
     # ------------------------------------------------------------------
@@ -178,9 +210,10 @@ class WaybarConfig:
     def save(self) -> Path:
         """Backup then atomically write. Returns the backup path."""
         backup_path = self.backup()
-        root = self._bars if self._is_multi else self._bars[0]
-        text = json.dumps(root, ensure_ascii=False, indent=4) + "\n"
+        text, _kept = self.render()
         atomic_write(self._path, text.encode("utf-8"))
+        self._raw = text
+        self._original = copy.deepcopy(self._bars)
         return backup_path
 
     def list_backups(self) -> list[Path]:
