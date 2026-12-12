@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 - CI/CD with GitHub Actions: `ci.yml` runs `ruff` and `pytest` (Python 3.10 and 3.13) and builds the Arch package on every push to `main` and pull request; `release.yml` publishes a GitHub Release with the `.pkg.tar.zst` attached when a `vX.Y.Z` tag is pushed.
 - Stable Arch `PKGBUILD` (`packaging/arch/`), a container build script, and `scripts/install-release.sh` to download and install a release package with pacman.
