@@ -31,7 +31,7 @@ Waypaper y vsWaybar Studio.
 
 Pequeños arreglos que hacen más fáciles todas las fases siguientes.
 
-- [ ] **Clase base `Page`**: `TITLE`, `DEFAULT_SIZE` y un helper que
+- [x] **Clase base `Page`** (`utils/page.py`): `TITLE`, `DEFAULT_SIZE` y un helper que
       instale el CSS **una sola vez** por display (hoy cada vez que se abre
       un módulo se añade otro `CssProvider`).
 - [x] **Acciones con privilegios** (`utils/privileged.py`, fase 2): un helper común con `pkexec`
@@ -39,7 +39,7 @@ Pequeños arreglos que hacen más fáciles todas las fases siguientes.
       mostrando siempre qué se va a ejecutar antes de pedir la contraseña.
 - [ ] **Idioma**: decidir si la interfaz se queda en inglés o se traduce
       (gettext). Hoy mezcla inglés (UI) con config en español.
-- [ ] **Empaquetado**: documentar que el paquete hay que reconstruirlo
+- [x] **Empaquetado** (README → Troubleshooting): documentar que el paquete hay que reconstruirlo
       cuando Arch sube de versión de Python (instala en
       `site-packages` de la versión concreta).
 

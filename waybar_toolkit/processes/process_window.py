@@ -6,8 +6,7 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import GLib, GObject, Gdk, Gio, Gtk, Pango  # noqa: E402
+from gi.repository import GLib, GObject, Gio, Gtk, Pango  # noqa: E402
 
 from waybar_toolkit.processes.backend import (
     ProcessBackend,
@@ -24,6 +23,7 @@ from waybar_toolkit.processes.tree import (
     flatten_tree,
     group_by_user,
 )
+from waybar_toolkit.utils.page import Page  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -173,14 +173,15 @@ class ProcessListItem(GObject.Object):
         self.expanded = expanded
 
 
-class ProcessPage(Gtk.Box):
+class ProcessPage(Page):
     """The Process Manager window."""
 
     TITLE = "Process Manager"
     DEFAULT_SIZE = (780, 620)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        super().__init__(app)
         self.add_css_class("process-window")
 
         self._app = app
@@ -196,14 +197,6 @@ class ProcessPage(Gtk.Box):
         self._is_rebuilding_list: bool = False
         self._refresh_id: int = 0
 
-        # Load CSS
-        css_provider = Gtk.CssProvider()
-        css_provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            css_provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
 
         # Main layout
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)

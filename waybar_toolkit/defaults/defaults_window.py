@@ -7,8 +7,7 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
 
 from waybar_toolkit.defaults.backend import (  # noqa: E402
     CATEGORIES,
@@ -19,6 +18,7 @@ from waybar_toolkit.defaults.backend import (  # noqa: E402
     display_labels,
     overriding_mimeapps_files,
 )
+from waybar_toolkit.utils.page import Page  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -48,20 +48,16 @@ CSS = """
 _NONE_LABEL = "— None —"
 
 
-class DefaultAppsPage(Gtk.Box):
+class DefaultAppsPage(Page):
     """One row per category with a dropdown of the apps that can handle it."""
 
     TITLE = "Default Apps"
     DEFAULT_SIZE = (620, 600)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        super().__init__(app)
 
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
 
         self._backend = DefaultAppsBackend()
         self._build_ui()

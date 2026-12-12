@@ -256,6 +256,24 @@ rm -f ~/.local/bin/waybar-toolkit ~/.local/bin/waybar-toolkit-stats
 pipx reinstall waybar-toolkit
 ```
 
+### `ModuleNotFoundError: No module named 'waybar_toolkit'` after a system update
+
+The Arch package installs into the site-packages of the Python version it was
+built with (for example `/usr/lib/python3.14/site-packages`). When Arch moves to
+a new Python minor version (3.14 → 3.15), that directory is no longer on the
+path and the toolkit stops starting. Rebuild and reinstall the package for the
+new Python:
+
+```bash
+cd ~/waybar-toolkit && git pull
+docker run --rm -v "$PWD:/src" -w /src archlinux:base-devel \
+  packaging/arch/build-in-container.sh
+sudo pacman -U dist-arch/waybar-toolkit-*.pkg.tar.zst
+```
+
+Releases published after the Python update are already built for it, so
+`scripts/install-release.sh` with a newer tag works too.
+
 ## Usage
 
 ```bash

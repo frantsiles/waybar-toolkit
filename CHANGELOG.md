@@ -1,6 +1,12 @@
 # Changelog
 ## [Unreleased]
 
+### Changed
+- All utility pages now derive from `waybar_toolkit.utils.page.Page`, which installs each page's stylesheet once per display. Before, every visit to a page added another `Gtk.CssProvider` to the display.
+
+### Documentation
+- README troubleshooting: rebuilding the Arch package after a Python minor-version upgrade.
+
 ## [0.5.0] - 2026-12-11
 
 ### Fixed

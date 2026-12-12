@@ -9,8 +9,7 @@ from typing import Any
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.quick.backend import (  # noqa: E402
     NIGHT_DEFAULT,
@@ -33,6 +32,7 @@ from waybar_toolkit.quick.backend import (  # noqa: E402
     volume_command,
 )
 from waybar_toolkit.utils.background import CoalescingWorker, run_in_background  # noqa: E402
+from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.utils.privileged import RunResult, run_user  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -70,19 +70,15 @@ def _label(text: str, *classes: str, wrap: bool = False, hexpand: bool = False) 
     return lbl
 
 
-class QuickControlsPage(Gtk.Box):
+class QuickControlsPage(Page):
     """Audio output/input, power profile and night light in one place."""
 
     TITLE = "Quick Controls"
     DEFAULT_SIZE = (760, 640)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        super().__init__(app)
 
         # Volume changes from sliders: apply only the latest value per device
         self._volume_worker = CoalescingWorker(

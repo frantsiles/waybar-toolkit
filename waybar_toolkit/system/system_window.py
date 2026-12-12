@@ -12,8 +12,7 @@ from typing import Any
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.system.backend import (  # noqa: E402
     Partition,
@@ -35,6 +34,7 @@ from waybar_toolkit.system.backend import (  # noqa: E402
     validate_mountpoint,
 )
 from waybar_toolkit.utils.background import run_in_background  # noqa: E402
+from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.utils.privileged import (  # noqa: E402
     RunResult,
     describe,
@@ -161,19 +161,15 @@ class _ConfirmDialog(Gtk.Window):
         self._on_ok()
 
 
-class SystemPage(Gtk.Box):
+class SystemPage(Page):
     """Pending reboot, disks with mount at boot, updates and services."""
 
     TITLE = "System"
     DEFAULT_SIZE = (820, 680)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        super().__init__(app)
 
         scroll = Gtk.ScrolledWindow(vexpand=True)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)

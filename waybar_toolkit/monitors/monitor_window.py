@@ -7,8 +7,7 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import GLib, Gdk, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.monitors.backend import (  # noqa: E402
     Monitor,
@@ -29,6 +28,7 @@ from waybar_toolkit.utils.background import (  # noqa: E402
     LatestRequest,
     run_in_background,
 )
+from waybar_toolkit.utils.page import Page  # noqa: E402
 
 CSS = """
 .monitor-window {
@@ -112,14 +112,15 @@ CSS = """
 
 logger = logging.getLogger(__name__)
 
-class MonitorPage(Gtk.Box):
+class MonitorPage(Page):
     """The Monitor Manager window."""
 
     TITLE = "Monitor Manager"
     DEFAULT_SIZE = (680, 520)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        super().__init__(app)
         self.add_css_class("monitor-window")
 
         self._app = app
@@ -136,14 +137,6 @@ class MonitorPage(Gtk.Box):
             GLib.idle_add,
         )
 
-        # Load CSS
-        css_provider = Gtk.CssProvider()
-        css_provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            css_provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
 
         # Main layout
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
