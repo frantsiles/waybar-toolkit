@@ -74,12 +74,20 @@ class WaybarToolkitApp(Gtk.Application):
             "Open System (reboot status, disks, updates, services) directly",
             None,
         )
+        self.add_main_option(
+            "quick",
+            ord("q"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            "Open Quick Controls (audio, power profile, night light) directly",
+            None,
+        )
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick"):
             if options.contains(key):
                 self._start = key
                 break

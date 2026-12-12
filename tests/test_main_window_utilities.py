@@ -20,6 +20,7 @@ def test_every_cli_option_maps_to_a_utility() -> None:
         "defaults",
         "keybinds",
         "system",
+        "quick",
     }
 
 

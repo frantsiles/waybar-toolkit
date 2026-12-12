@@ -17,6 +17,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from waybar_toolkit.defaults.defaults_window import DefaultAppsPage  # noqa: E402
 from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
 from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
+from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
 from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
 from waybar_toolkit.waybar.waybar_window import WaybarConfigPage  # noqa: E402
@@ -90,6 +91,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("defaults", "🧩", "Default Apps", "Choose which app opens what", DefaultAppsPage),
     Utility("keybinds", "⌨", "Keybinds", "Search your Hyprland shortcuts", KeybindsPage),
     Utility("system", "🛠", "System", "Reboot status, disks, updates, services", SystemPage),
+    Utility("quick", "🎚", "Quick Controls", "Audio devices, power profile, night light", QuickControlsPage),
 )
 
 # Big enough for the largest utility page, so switching never clips it
@@ -186,7 +188,16 @@ class MainWindow(Gtk.ApplicationWindow):
 
         for utility in UTILITIES:
             grid.append(self._make_utility_button(utility))
-        return main_box
+
+        # Scrollable so the hub's height never forces the window wider: the
+        # stack is homogeneous, and with many utilities on a narrow (tiled)
+        # window the grid wraps into more rows than fit, which made GTK pick
+        # a width larger than the compositor gave it and clip every page.
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_propagate_natural_height(True)
+        scroll.set_child(main_box)
+        return scroll
 
     def _make_utility_button(self, utility: Utility) -> Gtk.Button:
         btn = Gtk.Button()

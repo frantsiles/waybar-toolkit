@@ -1,9 +1,13 @@
 # Changelog
 ## [Unreleased]
 
+### Fixed
+- With many utilities, a narrow tiled window (e.g. on a scaled monitor) clipped every page on the right: the hub's wrapped grid forced GTK to pick a width larger than the compositor gave. The hub now scrolls instead.
+
 ### Added
 - **Keybinds** utility (`--keybinds` / `-k`): searchable list of the running Hyprland's keybinds from `hyprctl binds -j`, grouped by category, with readable key combos, flags (works when locked, repeats…), a filter for binds without a description and Markdown cheatsheet export. With a Lua config Hyprland does not report what an `exec_cmd` bind runs, so the page explains how to add `description = "…"` to each `hl.bind`.
 - **System** utility (`--system` / `-s`): pending-reboot warning when the running kernel's modules are gone, disk list with mount/unmount (`udisksctl`) and "Mount at boot" (backs up `/etc/fstab` and appends a UUID entry with `nofail`; the commands are shown before `pkexec` asks for the password), pending repo/AUR updates, and start/stop/enable/disable for installed heavy services (Docker, Ollama, databases…).
+- **Quick Controls** utility (`--quick` / `-q`): default sound output and microphone (moving playing streams to the new device), per-device volume and mute via `pactl`, power profile via `powerprofilesctl`, and night light via `hyprsunset` when installed.
 - `waybar_toolkit.utils.privileged`: runs root scripts through `pkexec` with values passed as arguments, never interpolated into shell code.
 
 ## [0.4.1] - 2026-12-11
