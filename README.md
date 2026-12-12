@@ -47,6 +47,7 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
+- Everything opens in one window: utilities replace the hub, and **← Back** (or Esc) returns to it; clicking Waybar again while it is open switches that window instead of opening a new one
 
 ## Screenshots
 

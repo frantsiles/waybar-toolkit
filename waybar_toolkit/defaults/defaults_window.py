@@ -7,7 +7,8 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, Gtk  # noqa: E402
 
 from waybar_toolkit.defaults.backend import (  # noqa: E402
     CATEGORIES,
@@ -47,17 +48,19 @@ CSS = """
 _NONE_LABEL = "— None —"
 
 
-class DefaultAppsWindow(Gtk.Window):
+class DefaultAppsPage(Gtk.Box):
     """One row per category with a dropdown of the apps that can handle it."""
 
+    TITLE = "Default Apps"
+    DEFAULT_SIZE = (620, 600)
+
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(application=app, title="Default Apps")
-        self.set_default_size(620, 600)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
 
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(
-            self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
         self._backend = DefaultAppsBackend()
@@ -70,7 +73,8 @@ class DefaultAppsWindow(Gtk.Window):
 
     def _build_ui(self) -> None:
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_child(root)
+        root.set_vexpand(True)
+        self.append(root)
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         header.set_margin_start(12)

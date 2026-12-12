@@ -1,17 +1,23 @@
-"""Main hub window with utility buttons."""
+"""Main window: the utility hub plus in-place navigation to each utility.
+
+Utilities open inside this same window (a Gtk.Stack) instead of spawning
+new windows. A "Back" button, Escape or Alt+Left returns to the hub.
+"""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
-from waybar_toolkit.defaults.defaults_window import DefaultAppsWindow
-from waybar_toolkit.monitors.monitor_window import MonitorWindow
-from waybar_toolkit.processes.process_window import ProcessWindow
-from waybar_toolkit.waybar.waybar_window import WaybarConfigWindow
-
+from waybar_toolkit.defaults.defaults_window import DefaultAppsPage  # noqa: E402
+from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
+from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
+from waybar_toolkit.waybar.waybar_window import WaybarConfigPage  # noqa: E402
 
 CSS_HUB = """
 .hub-window {
@@ -51,20 +57,53 @@ CSS_HUB = """
     font-size: 10px;
     color: alpha(@window_fg_color, 0.55);
 }
+.nav-bar {
+    padding: 6px 8px;
+    border-bottom: 1px solid alpha(@window_fg_color, 0.08);
+}
+.nav-title {
+    font-weight: bold;
+    font-size: 13px;
+}
 """
+
+HUB = "hub"
+PAGE = "page"
+TRANSITION_MS = 180
+
+
+@dataclass(frozen=True)
+class Utility:
+    key: str
+    icon: str
+    label: str
+    description: str
+    page: type[Gtk.Widget]
+
+
+UTILITIES: tuple[Utility, ...] = (
+    Utility("monitors", "🖥", "Monitors", "View, identify & arrange displays", MonitorPage),
+    Utility("processes", "⚙", "Processes", "View & manage running processes", ProcessPage),
+    Utility("waybar", "📦", "Waybar", "Visual editor for waybar config", WaybarConfigPage),
+    Utility("defaults", "🧩", "Default Apps", "Choose which app opens what", DefaultAppsPage),
+)
+
+# Big enough for the largest utility page, so switching never clips it
+DEFAULT_WIDTH = max(u.page.DEFAULT_SIZE[0] for u in UTILITIES)  # type: ignore[attr-defined]
+DEFAULT_HEIGHT = max(u.page.DEFAULT_SIZE[1] for u in UTILITIES)  # type: ignore[attr-defined]
 
 
 class MainWindow(Gtk.ApplicationWindow):
-    """Hub window showing available utilities as a grid of buttons."""
+    """Hub of utilities; each one opens in place of the hub."""
 
-    def __init__(self, app: Gtk.Application) -> None:
+    def __init__(self, app: Gtk.Application, start: str | None = None) -> None:
         super().__init__(application=app, title="Waybar Toolkit")
-        self.set_default_size(480, 360)
+        self.set_default_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
         self.add_css_class("hub-window")
 
         self._app = app
+        self._current_page: Gtk.Widget | None = None
 
-        # CSS
         css_provider = Gtk.CssProvider()
         css_provider.load_from_string(CSS_HUB)
         Gtk.StyleContext.add_provider_for_display(
@@ -73,14 +112,55 @@ class MainWindow(Gtk.ApplicationWindow):
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
-        # Layout
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.set_child(root)
+
+        root.append(self._build_nav_bar())
+
+        self._stack = Gtk.Stack()
+        self._stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        self._stack.set_transition_duration(TRANSITION_MS)
+        self._stack.set_vexpand(True)
+        self._stack.set_hexpand(True)
+        self._stack.add_named(self._build_hub(), HUB)
+        root.append(self._stack)
+
+        # Escape / Alt+Left / Back mouse button go back to the hub
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._on_key_pressed)
+        self.add_controller(keys)
+        back_click = Gtk.GestureClick(button=8)
+        back_click.connect("pressed", lambda *_: self.show_hub())
+        self.add_controller(back_click)
+
+        if start is not None:
+            self.open_utility(start)
+
+    # ------------------------------------------------------------------
+    # UI construction
+    # ------------------------------------------------------------------
+
+    def _build_nav_bar(self) -> Gtk.Widget:
+        self._nav_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self._nav_bar.add_css_class("nav-bar")
+        back = Gtk.Button(label="← Back")
+        back.set_tooltip_text("Back to utilities (Esc)")
+        back.connect("clicked", lambda *_: self.show_hub())
+        self._nav_bar.append(back)
+        self._nav_title = Gtk.Label(xalign=0)
+        self._nav_title.add_css_class("nav-title")
+        self._nav_bar.append(self._nav_title)
+        self._nav_bar.set_visible(False)
+        return self._nav_bar
+
+    def _build_hub(self) -> Gtk.Widget:
         main_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=0,
             margin_start=24, margin_end=24, margin_top=24, margin_bottom=24,
         )
-        self.set_child(main_box)
+        main_box.set_halign(Gtk.Align.CENTER)
+        main_box.set_valign(Gtk.Align.CENTER)
 
-        # Header
         title = Gtk.Label(label="Waybar Toolkit")
         title.add_css_class("hub-title")
         title.set_halign(Gtk.Align.START)
@@ -91,7 +171,6 @@ class MainWindow(Gtk.ApplicationWindow):
         subtitle.set_halign(Gtk.Align.START)
         main_box.append(subtitle)
 
-        # Grid of utilities
         grid = Gtk.FlowBox()
         grid.set_max_children_per_line(4)
         grid.set_min_children_per_line(2)
@@ -99,62 +178,30 @@ class MainWindow(Gtk.ApplicationWindow):
         grid.set_column_spacing(12)
         grid.set_selection_mode(Gtk.SelectionMode.NONE)
         grid.set_homogeneous(True)
-        grid.set_vexpand(True)
         main_box.append(grid)
 
-        # -- Utilities --
-        grid.append(
-            self._make_utility_button(
-                "🖥", "Monitors", "View, identify & arrange displays",
-                self._open_monitors,
-            )
-        )
+        for utility in UTILITIES:
+            grid.append(self._make_utility_button(utility))
+        return main_box
 
-        grid.append(
-            self._make_utility_button(
-                "⚙", "Processes", "View & manage running processes",
-                self._open_processes,
-            )
-        )
-
-        # Placeholder for future utilities
-        grid.append(
-            self._make_utility_button(
-                "📦", "Waybar", "Visual editor for waybar config",
-                self._open_waybar,
-            )
-        )
-
-        grid.append(
-            self._make_utility_button(
-                "🧩", "Default Apps", "Choose which app opens what",
-                self._open_defaults,
-            )
-        )
-
-    def _make_utility_button(
-        self, icon: str, label: str, description: str, callback
-    ) -> Gtk.Button:
+    def _make_utility_button(self, utility: Utility) -> Gtk.Button:
         btn = Gtk.Button()
         btn.add_css_class("utility-button")
-        if callback:
-            btn.connect("clicked", lambda *_: callback())
-        else:
-            btn.set_sensitive(False)
+        btn.connect("clicked", lambda *_: self.open_utility(utility.key))
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_halign(Gtk.Align.CENTER)
         box.set_valign(Gtk.Align.CENTER)
 
-        icon_label = Gtk.Label(label=icon)
+        icon_label = Gtk.Label(label=utility.icon)
         icon_label.add_css_class("utility-icon")
         box.append(icon_label)
 
-        name_label = Gtk.Label(label=label)
+        name_label = Gtk.Label(label=utility.label)
         name_label.add_css_class("utility-label")
         box.append(name_label)
 
-        desc_label = Gtk.Label(label=description)
+        desc_label = Gtk.Label(label=utility.description)
         desc_label.add_css_class("utility-desc")
         box.append(desc_label)
 
@@ -162,21 +209,57 @@ class MainWindow(Gtk.ApplicationWindow):
         return btn
 
     # ------------------------------------------------------------------
-    # Open utilities
+    # Navigation
     # ------------------------------------------------------------------
 
-    def _open_monitors(self) -> None:
-        win = MonitorWindow(self._app)
-        win.present()
+    def open_utility(self, key: str) -> None:
+        """Show a utility in this window, replacing the hub or another one.
 
-    def _open_processes(self) -> None:
-        win = ProcessWindow(self._app)
-        win.present()
+        A fresh page is built each time, so monitors, processes and configs
+        are re-read when opened, like the old separate windows.
+        """
+        utility = next((u for u in UTILITIES if u.key == key), None)
+        if utility is None:
+            return
+        previous = self._current_page
+        page = utility.page(self._app)
+        self._current_page = page
+        self._stack.add_named(page, None)
+        self._stack.set_visible_child(page)
+        self._nav_title.set_text(utility.label)
+        self._nav_bar.set_visible(True)
+        self.set_title(f"{utility.label} — Waybar Toolkit")
+        if previous is not None:
+            self._remove_after_transition(previous)
 
-    def _open_waybar(self) -> None:
-        win = WaybarConfigWindow(self._app)
-        win.present()
+    def show_hub(self) -> None:
+        if self._current_page is None:
+            return
+        page = self._current_page
+        self._current_page = None
+        self._stack.set_visible_child_name(HUB)
+        self._nav_bar.set_visible(False)
+        self.set_title("Waybar Toolkit")
+        self._remove_after_transition(page)
 
-    def _open_defaults(self) -> None:
-        win = DefaultAppsWindow(self._app)
-        win.present()
+    def _remove_after_transition(self, page: Gtk.Widget) -> None:
+        """Drop a page once the slide animation has finished.
+
+        Removing it unrealizes it, which stops timers such as the
+        process list refresh.
+        """
+        def _remove() -> bool:
+            if page.get_parent() is self._stack:
+                self._stack.remove(page)
+            return False
+
+        GLib.timeout_add(TRANSITION_MS + 50, _remove)
+
+    def _on_key_pressed(self, _ctrl, keyval: int, _code: int, state) -> bool:
+        if self._current_page is None:
+            return False
+        alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        if keyval == Gdk.KEY_Escape or (alt and keyval == Gdk.KEY_Left):
+            self.show_hub()
+            return True
+        return False

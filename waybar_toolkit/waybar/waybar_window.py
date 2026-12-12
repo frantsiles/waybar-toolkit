@@ -10,7 +10,8 @@ from typing import Optional
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Pango  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, Gtk, Pango  # noqa: E402
 
 from waybar_toolkit.waybar.config_backend import (
     ALIGN_KEYS,
@@ -43,17 +44,19 @@ CSS = """
 """
 
 
-class WaybarConfigWindow(Gtk.Window):
+class WaybarConfigPage(Gtk.Box):
     """Focused Waybar module manager: reorder, add, remove, backup, reload."""
 
+    TITLE = "Waybar Manager"
+    DEFAULT_SIZE = (860, 520)
+
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(application=app, title="Waybar Manager")
-        self.set_default_size(860, 520)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
 
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(
-            self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
         self._config: Optional[WaybarConfig] = None
@@ -67,7 +70,8 @@ class WaybarConfigWindow(Gtk.Window):
 
     def _build_ui(self) -> None:
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_child(root)
+        root.set_vexpand(True)
+        self.append(root)
 
         root.append(self._build_header())
         root.append(Gtk.Separator())

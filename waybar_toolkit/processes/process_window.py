@@ -6,7 +6,8 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib, GObject, Gio, Pango  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import GLib, GObject, Gdk, Gio, Gtk, Pango  # noqa: E402
 
 from waybar_toolkit.processes.backend import (
     ProcessBackend,
@@ -172,12 +173,14 @@ class ProcessListItem(GObject.Object):
         self.expanded = expanded
 
 
-class ProcessWindow(Gtk.Window):
+class ProcessPage(Gtk.Box):
     """The Process Manager window."""
 
+    TITLE = "Process Manager"
+    DEFAULT_SIZE = (780, 620)
+
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(application=app, title="Process Manager")
-        self.set_default_size(780, 620)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.add_css_class("process-window")
 
         self._app = app
@@ -197,14 +200,15 @@ class ProcessWindow(Gtk.Window):
         css_provider = Gtk.CssProvider()
         css_provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(
-            self.get_display(),
+            Gdk.Display.get_default(),
             css_provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
         # Main layout
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_child(main_box)
+        main_box.set_vexpand(True)
+        self.append(main_box)
 
         # --- Charts ---
         charts_box = Gtk.Box(
@@ -336,8 +340,9 @@ class ProcessWindow(Gtk.Window):
         self._refresh()
         self._refresh_id = GLib.timeout_add(REFRESH_MS, self._on_tick)
 
-        # Stop timer when window closes
-        self.connect("close-request", self._on_close)
+        # Stop the timer when the page leaves the screen (back to the hub
+        # or window closed)
+        self.connect("unrealize", self._on_close)
 
     # ------------------------------------------------------------------
     # Column headers
