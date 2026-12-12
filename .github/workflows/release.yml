@@ -1,0 +1,83 @@
+name: Release
+
+# Push a tag like v0.4.0 (matching `version` in pyproject.toml) to build the
+# Arch package and publish it on a GitHub Release.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches pyproject version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
+            exit 1
+          fi
+
+      - name: Build package (runs the test suite in check())
+        run: packaging/arch/build-in-container.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waybar-toolkit-arch-package
+          path: dist-arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: waybar-toolkit-arch-package
+          path: dist-arch
+
+      - name: Release notes from CHANGELOG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Section "## [X.Y.Z] ..." up to the next "## [" heading
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "See CHANGELOG.md for details." > notes.md
+          fi
+          cat >> notes.md <<'EOF'
+
+          ### Install on Arch Linux
+
+          ```bash
+          sudo pacman -U ./waybar-toolkit-*-any.pkg.tar.zst
+          ```
+
+          Or, from a clone of the repository: `scripts/install-release.sh`
+          EOF
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist-arch/*.pkg.tar.zst \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

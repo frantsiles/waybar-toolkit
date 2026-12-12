@@ -11,3 +11,4 @@ env/
 .mypy_cache/
 .ruff_cache/
 .aider*
+dist-arch/

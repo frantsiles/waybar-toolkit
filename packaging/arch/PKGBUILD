@@ -1,0 +1,47 @@
+# Maintainer: frantsiles
+#
+# Stable package built from a release tag. CI builds it from a local
+# `git archive` tarball with the same file name (makepkg uses a source file
+# that is already present instead of downloading it), so the same PKGBUILD
+# works for tagged releases and for manual test builds.
+
+pkgname=waybar-toolkit
+pkgver=0.3.2
+pkgrel=1
+pkgdesc="Wayland utility hub with Waybar integration (monitors, processes, Waybar config, default apps)"
+arch=('any')
+url="https://github.com/frantsiles/waybar-toolkit"
+license=('MIT')
+depends=('python' 'python-gobject' 'gtk4')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+checkdepends=('python-pytest')
+optdepends=(
+  'hyprland: monitor management via hyprctl'
+  'wlr-randr: monitor management on other wlroots compositors'
+  'brightnessctl: laptop backlight brightness control'
+  'ddcutil: external monitor brightness/contrast via DDC/CI'
+  'waybar: status bar modules (custom/toolkit, custom/stats)'
+)
+provides=('waybar-toolkit')
+conflicts=('waybar-toolkit-git')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  PYTHONPATH="$PWD" python -m pytest -q
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 config/waybar-module.jsonc \
+    "$pkgdir/usr/share/doc/$pkgname/waybar-module.jsonc"
+}

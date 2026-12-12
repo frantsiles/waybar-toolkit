@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests & lint (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install tools
+        run: python -m pip install pytest ruff
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Tests
+        run: python -m pytest
+
+  arch-package:
+    name: Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      # git must exist before checkout so the job gets a real repository
+      # (build-in-container.sh uses `git archive`).
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v4
+
+      - name: Build package (runs the test suite in check())
+        run: packaging/arch/build-in-container.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waybar-toolkit-arch-package
+          path: dist-arch/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 14
