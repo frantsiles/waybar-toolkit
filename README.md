@@ -242,7 +242,7 @@ pip install --user .
 ```bash
 sudo pacman -S python-pipx
 pipx ensurepath
-pipx install "git+https://github.com/frantsiles/waybar-toolkit.git@v0.7.0"
+pipx install "git+https://github.com/frantsiles/waybar-toolkit.git@v0.8.0"
 ```
 
 After `pipx ensurepath`, open a new terminal or run:

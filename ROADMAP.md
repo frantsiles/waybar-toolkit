@@ -4,7 +4,7 @@ Plan de trabajo de waybar-toolkit después de la v0.4.1. Cada fase se hace
 en su propia rama y PR; las releases agrupan varias fases y se publican
 cuando se decide (PR de versión → tag `vX.Y.Z` →
 `scripts/install-release.sh`). Las fases 1–5 salieron juntas en la
-**v0.5.0** las fases 0 y 6–9 en la **v0.6.0** y la fase 10 en la **v0.7.0**; los números de versión
+**v0.5.0** las fases 0 y 6–9 en la **v0.6.0** la fase 10 en la **v0.7.0** y la fase 11 en la **v0.8.0**; los números de versión
 de cada fase eran orientativos.
 
 El orden prioriza **valor / esfuerzo** y lo que sirve en el día a día de
@@ -13,12 +13,13 @@ salen de revisar proyectos parecidos: hyprKCS, nwg-shell (nwg-displays,
 nwg-look, nwg-panel), HyprMod, Hyprland Settings de ML4W, Better Control,
 Waypaper y vsWaybar Studio.
 
-## Estado actual (v0.7.0)
+## Estado actual (v0.8.0)
 
 | Módulo | Qué hace |
 |---|---|
 | Monitors | Distribución visual, identificar, brillo/contraste (DDC), perfiles, "Make permanent"; espacios de trabajo por monitor y perfiles automáticos al conectar/desconectar |
-| Processes | Vista por apps de Hyprland (mostrar/cerrar), lista/árbol/por usuario, gráficas de CPU/RAM, señales, prioridad y afinidad; ~1 % de CPU abierta |
+| Processes | Vista por apps de Hyprland (mostrar/cerrar), lista/árbol/por usuario, gráficas de CPU/RAM, señales, prioridad y afinidad, columna de disco; ~1 % de CPU abierta |
+| Resources | Procesador, memoria, discos, red, GPU (VRAM por proceso), batería, temperaturas y presión (PSI) |
 | Waybar | Reordenar, añadir y quitar módulos; catálogo de módulos; editor de `style.css`; guarda sin perder comentarios |
 | Default Apps | App por defecto por categoría (navegador, archivos, PDF…) vía Gio |
 | Keybinds | Atajos de Hyprland con buscador, categorías y exportar a Markdown |
