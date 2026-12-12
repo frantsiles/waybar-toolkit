@@ -82,12 +82,20 @@ class WaybarToolkitApp(Gtk.Application):
             "Open Quick Controls (audio, power profile, night light) directly",
             None,
         )
+        self.add_main_option(
+            "hyprsettings",
+            ord("H"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            "Open Hyprland Settings (gaps, borders, blur, animations) directly",
+            None,
+        )
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings"):
             if options.contains(key):
                 self._start = key
                 break

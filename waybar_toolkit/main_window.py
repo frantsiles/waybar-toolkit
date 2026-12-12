@@ -18,6 +18,7 @@ from waybar_toolkit.defaults.defaults_window import DefaultAppsPage  # noqa: E40
 from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
 from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
 from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
+from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
 from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
 from waybar_toolkit.waybar.waybar_window import WaybarConfigPage  # noqa: E402
@@ -92,6 +93,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("keybinds", "⌨", "Keybinds", "Search your Hyprland shortcuts", KeybindsPage),
     Utility("system", "🛠", "System", "Reboot status, disks, updates, services", SystemPage),
     Utility("quick", "🎚", "Quick Controls", "Audio devices, power profile, night light", QuickControlsPage),
+    Utility("hyprsettings", "🎨", "Hyprland Settings", "Gaps, borders, blur, animations — live", HyprSettingsPage),
 )
 
 # Big enough for the largest utility page, so switching never clips it
