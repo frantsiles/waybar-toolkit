@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from pathlib import Path
 from typing import Optional
 
 import gi
@@ -14,12 +13,17 @@ from gi.repository import Gtk, Pango  # noqa: E402
 
 from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.utils.page import Page  # noqa: E402
+from waybar_toolkit.waybar import style_backend  # noqa: E402
+from waybar_toolkit.waybar.catalog_view import CSS as CATALOG_CSS  # noqa: E402
+from waybar_toolkit.waybar.catalog_view import CatalogView  # noqa: E402
 from waybar_toolkit.waybar.config_backend import (
     ALIGN_KEYS,
     WaybarConfig,
     WaybarConfigError,
     find_config,
 )
+from waybar_toolkit.waybar.style_view import CSS as STYLE_CSS  # noqa: E402
+from waybar_toolkit.waybar.style_view import StyleView  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +54,7 @@ class WaybarConfigPage(Page):
 
     TITLE = N_("Waybar Manager")
     DEFAULT_SIZE = (860, 520)
-    CSS = CSS
+    CSS = CSS + CATALOG_CSS + STYLE_CSS
 
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(app)
@@ -83,7 +87,21 @@ class WaybarConfigPage(Page):
         )
         self._columns_box.set_homogeneous(True)
         columns_scroll.set_child(self._columns_box)
-        root.append(columns_scroll)
+
+        self._stack = Gtk.Stack(vexpand=True)
+        self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self._stack.add_titled(columns_scroll, "modules", _("Modules"))
+        self._catalog = CatalogView(lambda: self._config, self._on_catalog_added)
+        self._stack.add_titled(self._catalog, "catalog", _("Catalog"))
+        self._style = StyleView(lambda: self._config, self._set_status)
+        self._stack.add_titled(self._style, "style", _("Style (CSS)"))
+        self._stack.connect("notify::visible-child-name", self._on_tab_changed)
+
+        switcher = Gtk.StackSwitcher(stack=self._stack, halign=Gtk.Align.CENTER)
+        switcher.set_margin_top(6)
+        switcher.set_margin_bottom(4)
+        root.append(switcher)
+        root.append(self._stack)
 
         root.append(Gtk.Separator())
         root.append(self._build_footer())
@@ -131,10 +149,10 @@ class WaybarConfigPage(Page):
         self._status_label.add_css_class("status-bar")
         bar.append(self._status_label)
 
-        save_btn = Gtk.Button(label=_("💾 Save & Reload Waybar"))
-        save_btn.add_css_class("suggested-action")
-        save_btn.connect("clicked", self._on_save)
-        bar.append(save_btn)
+        self._save_btn = Gtk.Button(label=_("💾 Save & Reload Waybar"))
+        self._save_btn.add_css_class("suggested-action")
+        self._save_btn.connect("clicked", self._on_save)
+        bar.append(self._save_btn)
 
         return bar
 
@@ -152,6 +170,8 @@ class WaybarConfigPage(Page):
             self._path_label.set_text(str(path))
             self._update_bar_selector()
             self._rebuild_columns()
+            self._catalog.refresh()
+            self._style.load()
             self._set_status(_("Loaded — {path}").format(path=path))
         except WaybarConfigError as e:
             self._set_status(_("Error loading config: {error}").format(error=e))
@@ -394,11 +414,25 @@ class WaybarConfigPage(Page):
         except FileNotFoundError:
             subprocess.Popen(["xdg-open", str(self._config.path)])
 
+    def _on_tab_changed(self, stack: Gtk.Stack, _pspec) -> None:
+        # style.css has its own Save button
+        on_style = stack.get_visible_child_name() == "style"
+        self._save_btn.set_visible(not on_style)
+        if on_style:
+            self._style.refresh_modules()
+
+    def _on_catalog_added(self, name: str, align: str, created: bool) -> None:
+        self._rebuild_columns()
+        column = _(_ALIGN_LABELS[align])
+        if created:
+            msg = _("Added '{module}' to {column} with default settings — Save to apply")
+        else:
+            msg = _("Added '{module}' to {column} (keeps your existing settings) — Save to apply")
+        self._set_status(msg.format(module=name, column=column))
+
     def _on_reload_waybar(self, _btn) -> None:
-        result = subprocess.run(
-            ["pkill", "-SIGUSR2", "waybar"], capture_output=True
-        )
-        if result.returncode == 0:
+        # -x: match the process named exactly "waybar", never waybar-toolkit
+        if style_backend.reload_waybar():
             self._set_status(_("Waybar reloaded"))
         else:
             self._set_status(_("Waybar not running (config saved, reload manually)"))

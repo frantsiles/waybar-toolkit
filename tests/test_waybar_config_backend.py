@@ -7,7 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from waybar_toolkit.waybar.config_backend import WaybarConfig, WaybarConfigError
+from waybar_toolkit.waybar.config_backend import (
+    WaybarConfig,
+    WaybarConfigError,
+    _parse_jsonc,
+)
 
 # ------------------------------------------------------------------
 # Parsing
@@ -201,12 +205,19 @@ def test_trailing_comma_removal_keeps_string_contents(tmp_path: Path) -> None:
         '{"format": "a, ]", "other": "b,}", "modules-left": ["x", /* c */ ],}',
         encoding="utf-8",
     )
+    original = config.read_text(encoding="utf-8")
     cfg = WaybarConfig(config)
     cfg.save()
-    data = json.loads(config.read_text(encoding="utf-8"))
+    # Nothing changed: the JSONC text (comment, trailing commas) is kept as is
+    assert config.read_text(encoding="utf-8") == original
+    data = _parse_jsonc(original)
     assert data["format"] == "a, ]"
     assert data["other"] == "b,}"
     assert data["modules-left"] == ["x"]
+    cfg.set_modules("modules-left", ["x", "y"])
+    cfg.save()
+    data = _parse_jsonc(config.read_text(encoding="utf-8"))
+    assert data["format"] == "a, ]" and data["modules-left"] == ["x", "y"]
 
 
 def test_save_through_symlink_keeps_link_and_mode(tmp_path: Path) -> None:

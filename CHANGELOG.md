@@ -2,6 +2,9 @@
 ## [Unreleased]
 
 ### Added
+- Waybar page tabs:
+  - **Catalog**: about 20 ready-made modules (workspaces, window title, tray, battery, network, volume, clock, CPU, memory, disk, temperature, Bluetooth, media…) to add to any column. A module the bar already configures keeps its settings; adding it again creates `name#2`. Modules whose requirement is missing (no battery, no `pactl`…) are flagged.
+  - **Style (CSS)**: edit `style.css` with a live check for CSS problems (GTK 3-only properties are not reported), jump to or create the rule for any module, save & apply (backup first, Waybar reloads), discard, or restore the previous version.
 - Monitors → **Workspaces & auto** dialog:
   - **Workspaces per monitor**: bind workspaces 1–10 to monitors (with a "1–5 / 6–10" shortcut). Saved as `hl.workspace_rule` calls in `waybar_toolkit_workspaces.lua` (included from `hyprland.lua` after a backup); existing workspaces are moved at once.
   - **Automatic profiles** (kanshi-style): saved profiles can be marked automatic; when a monitor is plugged in or out, Hyprland applies the profile whose monitors are exactly the connected ones. Runs inside Hyprland (`monitor.added` / `monitor.removed` handlers), no extra daemon; switching profiles on/off needs no reload.
@@ -11,7 +14,11 @@
 - Keybinds search matches both the English and the translated text; the Markdown export uses the selected language.
 
 ### Changed
+- Saving the Waybar config keeps the comments and formatting of `config.jsonc`: only the changed values are rewritten and new modules are appended. Before, every save rewrote the file as plain JSON and dropped all comments. Multi-bar configs still fall back to plain JSON.
 - All utility pages now derive from `waybar_toolkit.utils.page.Page`, which installs each page's stylesheet once per display. Before, every visit to a page added another `Gtk.CssProvider` to the display.
+
+### Fixed
+- "Reload Waybar" (and "Save & Reload") sent SIGUSR2 to every process whose name contains "waybar" — including `waybar-toolkit` itself, which then exited. It now matches only the process named exactly `waybar`.
 
 ### Documentation
 - README troubleshooting: rebuilding the Arch package after a Python minor-version upgrade.
