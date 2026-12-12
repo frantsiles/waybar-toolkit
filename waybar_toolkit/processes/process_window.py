@@ -26,6 +26,7 @@ from waybar_toolkit.processes.backend import (  # noqa: E402
     SystemStatsError,
 )
 from waybar_toolkit.processes.charts import CpuChart, MemChart  # noqa: E402
+from waybar_toolkit.resources.backend import format_rate  # noqa: E402
 from waybar_toolkit.processes.tree import (  # noqa: E402
     build_process_tree,
     flatten_tree,
@@ -162,8 +163,11 @@ SORT_USER = N_("User")
 SORT_CPU = "CPU%"
 SORT_MEM = "MEM%"
 SORT_STATE = N_("State")
+SORT_DISK = N_("Disk")
 
-COLUMNS = ((SORT_PID, 70), (SORT_NAME, 180), (SORT_USER, 90), (SORT_CPU, 70), (SORT_MEM, 70), (SORT_STATE, 60))
+COLUMNS = (
+    (SORT_PID, 70), (SORT_NAME, 180), (SORT_USER, 90), (SORT_CPU, 70), (SORT_MEM, 70), (SORT_DISK, 80), (SORT_STATE, 60),
+)
 
 # Refresh interval (ms)
 REFRESH_MS = 2000
@@ -254,6 +258,8 @@ class _Row(Gtk.Stack):
         proc.append(self.cpu)
         self.mem = _label(70, 1.0)
         proc.append(self.mem)
+        self.disk = _label(80, 1.0)
+        proc.append(self.disk)
         self.state = _label(60, 0.5, "info-label")
         proc.append(self.state)
         self.add_named(proc, "process")
@@ -325,6 +331,7 @@ class _Row(Gtk.Stack):
         for css, on in (("cpu-high", p.cpu_percent >= 50), ("cpu-medium", 10 <= p.cpu_percent < 50)):
             (self.cpu.add_css_class if on else self.cpu.remove_css_class)(css)
         self.mem.set_text(f"{p.mem_percent:.1f}%")
+        self.disk.set_text(format_rate(p.io_bps) if p.io_bps else "")
         self.state.set_text(p.state)
 
     def _update_group(self, item: ProcessListItem) -> None:
@@ -427,7 +434,7 @@ class ProcessPage(Page):
         self._view_dropdown.connect("notify::selected", self._on_view_changed)
         toolbar.append(self._view_dropdown)
 
-        self._kernel_check = Gtk.CheckButton(label=_("Kernel threads"))
+        self._kernel_check = Gtk.CheckButton(label=_("Kernel"))
         self._kernel_check.set_tooltip_text(_("Also list the kernel's own threads (kworker, ksoftirqd…)"))
         self._kernel_check.connect("toggled", self._on_kernel_toggled)
         toolbar.append(self._kernel_check)
@@ -515,6 +522,8 @@ class ProcessPage(Page):
             btn.add_css_class("col-header")
             btn.set_size_request(width, -1)
             btn.set_hexpand(col_name == SORT_NAME)
+            if col_name == SORT_DISK:
+                btn.set_tooltip_text(_("Disk reads + writes per second. Only shown for your own processes"))
             btn.connect("clicked", self._on_header_clicked, col_name)
             self._headers_box.append(btn)
 
@@ -599,6 +608,7 @@ class ProcessPage(Page):
             SORT_MEM: lambda g: g.total_mem,
             SORT_NAME: lambda g: self.app_identity(g.app_class)[0].lower(),
             SORT_PID: lambda g: g.pid,
+            SORT_DISK: lambda g: sum(p.io_bps or 0.0 for p in g.processes),
         }.get(self._sort_col, lambda g: g.total_cpu)
         numeric = self._sort_col not in (SORT_NAME,)
         groups.sort(key=key, reverse=numeric != self._sort_asc if numeric else self._sort_asc)
@@ -632,6 +642,7 @@ class ProcessPage(Page):
             SORT_CPU: lambda p: p.cpu_percent,
             SORT_MEM: lambda p: p.mem_percent,
             SORT_STATE: lambda p: p.state,
+            SORT_DISK: lambda p: p.io_bps or 0.0,
         }
         return sorted(procs, key=key_map.get(self._sort_col, key_map[SORT_CPU]), reverse=not self._sort_asc)
 
@@ -815,16 +826,18 @@ class ProcessPage(Page):
             lbl.add_css_class("info-label")
             lbl.set_tooltip_text(_("Which CPU cores this process may run on"))
             grid.attach(lbl, 0, row, 1, 1)
-            box = Gtk.Box(spacing=2)
+            box = Gtk.Box(spacing=6)
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                               min_children_per_line=4, max_children_per_line=16, hexpand=True)
             checks = []
             for cpu in range(os.cpu_count() or 1):
                 check = Gtk.CheckButton(label=str(cpu), active=cpu in affinity)
                 check.add_css_class("tune-check")
                 checks.append((cpu, check))
-                box.append(check)
-            btn = Gtk.Button(label=_("Set"))
+                flow.append(check)
+            box.append(flow)
+            btn = Gtk.Button(label=_("Set"), valign=Gtk.Align.START)
             btn.add_css_class("row-action")
-            btn.set_margin_start(6)
             btn.connect("clicked", lambda *_a: self._on_set_affinity(
                 pid, {cpu for cpu, c in checks if c.get_active()}))
             box.append(btn)
