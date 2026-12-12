@@ -79,6 +79,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **On/off without losing it** — Turning one off comments its line out; add or remove commands; changes are saved to your config after a backup
 - **Right now** — Start, stop or re-run a program immediately (`systemctl --user start …` entries are stopped through systemd)
 
+### Appearance
+- **GTK theme & light/dark** — Pick the GTK 3 theme and the color scheme (dark, light or app default)
+- **Icons, cursor and fonts** — Icon theme, cursor theme and size, interface and monospace fonts
+- **Applied live and saved** — Writes `gsettings` (running apps update through xdg-desktop-portal-gtk), `gtk-3.0`/`gtk-4.0` `settings.ini` (other keys kept), `~/.icons/default/index.theme`, and sets the Hyprland cursor now and in `hyprland.lua` (existing `hl.env` / `hyprctl setcursor` lines are updated after a backup). **Revert** goes back to how it was; a shortcut opens `nwg-look` for more options
+
 ### Settings & language
 - **English or Spanish** — The interface is available in English and Spanish. Pick a language in **Settings** (⚙ in the hub) or leave it on *Automatic* to follow the system locale (`LANG`); it switches immediately and is saved in `~/.config/waybar-toolkit/settings.json`
 
@@ -330,6 +335,10 @@ waybar-toolkit --wallpapers
 # Open Startup Apps directly
 waybar-toolkit -a
 waybar-toolkit --startup
+
+# Open Appearance (GTK theme, icons, cursor, fonts) directly
+waybar-toolkit -A
+waybar-toolkit --appearance
 
 # Open Settings (interface language) directly
 waybar-toolkit -S

@@ -174,10 +174,18 @@ Settings de ML4W.
   módulo, guardar y aplicar con copia de seguridad, restaurar anterior.
 - El guardado de `config.jsonc` ya conserva comentarios y formato.
 
+## Fase 9 — Apariencia GTK ✅
+
+> Hecha (módulo **Apariencia**, `waybar-toolkit -A`).
+
+- Tema GTK 3, claro/oscuro, iconos, cursor (tema y tamaño) y fuentes.
+- Se aplica en vivo (gsettings + portal) y se guarda en `settings.ini`,
+  `~/.icons/default` y el cursor de `hyprland.lua`; botón Revertir y
+  acceso directo a `nwg-look`.
+
 ## Más adelante (backlog)
 
-- **Apariencia GTK:** tema, iconos, cursor y fuentes. Baja prioridad:
-  `nwg-look` ya está instalado; como mínimo, un acceso directo a él.
+- (vacío — todas las ideas del backlog original están hechas)
 
 ## Cómo se trabaja cada fase
 
