@@ -22,6 +22,7 @@ def test_every_cli_option_maps_to_a_utility() -> None:
         "system",
         "quick",
         "hyprsettings",
+        "wallpapers",
     }
 
 

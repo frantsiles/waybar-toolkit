@@ -90,12 +90,20 @@ class WaybarToolkitApp(Gtk.Application):
             "Open Hyprland Settings (gaps, borders, blur, animations) directly",
             None,
         )
+        self.add_main_option(
+            "wallpapers",
+            ord("B"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            "Open Wallpapers (backgrounds via hyprpaper) directly",
+            None,
+        )
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings", "wallpapers"):
             if options.contains(key):
                 self._start = key
                 break

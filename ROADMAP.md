@@ -127,7 +127,10 @@ Settings de ML4W.
   `pcall(require, …)`, con copia de seguridad de `hyprland.lua`.
 - Botón para volver a los valores de la config.
 
-## Fase 5 — v0.9.0: Fondos de pantalla
+## Fase 5 — v0.9.0: Fondos de pantalla ✅
+
+> Hecha (módulo **Wallpapers**, `waybar-toolkit -B`). Solo hyprpaper;
+> swww/awww quedan para el backlog.
 
 - Elegir carpeta, ver miniaturas y aplicar con `hyprpaper` (instalado);
   soporte opcional para swww/awww.
