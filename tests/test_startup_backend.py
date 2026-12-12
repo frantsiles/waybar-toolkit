@@ -100,15 +100,15 @@ def test_kinds_and_units() -> None:
 
 def test_matching_pids() -> None:
     procs = [
-        (10, ["/usr/bin/waybar"]),
-        (11, ["wl-paste", "--type", "text", "--watch", "cliphist", "store"]),
-        (12, ["wl-paste", "--type", "image", "--watch", "cliphist", "store"]),
-        (13, ["/usr/bin/python3", "/usr/bin/blueman-applet"]),
-        (14, ["waybar-toolkit"]),
+        (900010, ["/usr/bin/waybar"]),
+        (900011, ["wl-paste", "--type", "text", "--watch", "cliphist", "store"]),
+        (900012, ["wl-paste", "--type", "image", "--watch", "cliphist", "store"]),
+        (900013, ["/usr/bin/python3", "/usr/bin/blueman-applet"]),
+        (900014, ["waybar-toolkit"]),
     ]
-    assert sb.matching_pids("waybar", procs) == [10]
-    assert sb.matching_pids("wl-paste --type text --watch cliphist store", procs) == [11]
-    assert sb.matching_pids("blueman-applet", procs) == [13]
+    assert sb.matching_pids("waybar", procs) == [900010]
+    assert sb.matching_pids("wl-paste --type text --watch cliphist store", procs) == [900011]
+    assert sb.matching_pids("blueman-applet", procs) == [900013]
     assert sb.matching_pids("swaync", procs) == []
 
 

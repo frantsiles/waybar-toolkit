@@ -41,9 +41,10 @@ def _num(value: Any) -> str:
 
 def monitor_spec(entry: Mapping[str, Any]) -> str:
     mode = f"{int(entry['width'])}x{int(entry['height'])}@{float(entry['refresh_rate']):.0f}"
+    position = "{}x{}".format(int(entry["x"]), int(entry["y"]))
     return (
         f"{{ output = {_q(str(entry['name']))}, mode = {_q(mode)}, "
-        f"position = {_q(f'{int(entry['x'])}x{int(entry['y'])}')}, "
+        f"position = {_q(position)}, "
         f"scale = {_num(entry.get('scale', 1))}, transform = {int(entry.get('transform', 0))} }}"
     )
 
