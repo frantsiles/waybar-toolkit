@@ -2,6 +2,9 @@
 ## [Unreleased]
 
 ### Added
+- Monitors → **Workspaces & auto** dialog:
+  - **Workspaces per monitor**: bind workspaces 1–10 to monitors (with a "1–5 / 6–10" shortcut). Saved as `hl.workspace_rule` calls in `waybar_toolkit_workspaces.lua` (included from `hyprland.lua` after a backup); existing workspaces are moved at once.
+  - **Automatic profiles** (kanshi-style): saved profiles can be marked automatic; when a monitor is plugged in or out, Hyprland applies the profile whose monitors are exactly the connected ones. Runs inside Hyprland (`monitor.added` / `monitor.removed` handlers), no extra daemon; switching profiles on/off needs no reload.
 - **Startup Apps** page (`-a` / `--startup`): lists what Hyprland starts at login (`hl.on("hyprland.start", …)` in Lua configs, `exec-once` in `.conf`) with each program's running state. Turn entries off (the line is commented out) or on, add and remove commands, and save to the config with a backup; start, stop or re-run a program right now.
 - Spanish interface translation. Every page, dialog, status message and the `--help` text are available in English and Spanish.
 - **Settings** page (⚙ in the hub, `-S` / `--settings`) with an interface-language picker: Automatic (follows `LANG`), English or Español. The change applies immediately and is saved in `~/.config/waybar-toolkit/settings.json`.

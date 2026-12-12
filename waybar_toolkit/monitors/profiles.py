@@ -70,6 +70,22 @@ class ProfileManager:
 
         return current_monitors
 
+    def raw(self, name: str) -> Optional[list[dict]]:
+        """The saved monitors of a profile as stored, or None."""
+        try:
+            data = json.loads((self._dir / f"{name}.json").read_text())
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, list) else None
+
+    def all_raw(self) -> dict[str, list[dict]]:
+        result = {}
+        for name in self.list_profiles():
+            data = self.raw(name)
+            if data:
+                result[name] = data
+        return result
+
     def delete(self, name: str) -> bool:
         """Delete a saved profile."""
         path = self._dir / f"{name}.json"

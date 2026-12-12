@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.i18n import N_, _  # noqa: E402
+from waybar_toolkit.monitors.arrange_dialog import ArrangeDialog, refresh_autoprofiles  # noqa: E402
 from waybar_toolkit.monitors.backend import (  # noqa: E402
     Monitor,
     MonitorApplyError,
@@ -194,6 +195,15 @@ class MonitorPage(Page):
         swap_right_btn.add_css_class("swap-button")
         swap_right_btn.connect("clicked", self._on_swap_right)
         actions_box.append(swap_right_btn)
+
+        arrange_btn = Gtk.Button(label=_("🗂 Workspaces & auto"))
+        arrange_btn.set_tooltip_text(
+            _("Bind workspaces to monitors and apply profiles automatically when a monitor is plugged in")
+        )
+        arrange_btn.add_css_class("action-button")
+        arrange_btn.add_css_class("identify-button")
+        arrange_btn.connect("clicked", self._on_arrange)
+        actions_box.append(arrange_btn)
 
         refresh_btn = Gtk.Button(label=_("↻ Refresh"))
         refresh_btn.add_css_class("action-button")
@@ -706,6 +716,12 @@ class MonitorPage(Page):
             msg = _("✔ Saved to {file}").format(file=result.monitors_file.name)
         self._set_status(msg)
 
+    def _on_arrange(self, *_args) -> None:
+        dialog = ArrangeDialog(
+            self.get_root(), [m.name for m in self._monitors], self._profiles, self._set_status
+        )
+        dialog.present()
+
     def _on_save_profile(self, *_args) -> None:
         dialog = _PromptDialog(self.get_root(), _("Save Profile"), _("Profile name:"))
         dialog.connect("response", self._on_save_profile_response)
@@ -716,6 +732,7 @@ class MonitorPage(Page):
             name = dialog.get_text()
             if name:
                 self._profiles.save(name, self._monitors)
+                refresh_autoprofiles(self._profiles)
                 self._update_profiles_dropdown()
                 self._set_status(_("Profile “{name}” saved").format(name=name))
         dialog.close()
