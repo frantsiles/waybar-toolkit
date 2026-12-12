@@ -58,12 +58,20 @@ class WaybarToolkitApp(Gtk.Application):
             "Open Default Apps directly",
             None,
         )
+        self.add_main_option(
+            "keybinds",
+            ord("k"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            "Open Keybinds directly",
+            None,
+        )
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds"):
             if options.contains(key):
                 self._start = key
                 break
