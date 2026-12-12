@@ -7,6 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
+from waybar_toolkit.defaults.defaults_window import DefaultAppsWindow
 from waybar_toolkit.monitors.monitor_window import MonitorWindow
 from waybar_toolkit.processes.process_window import ProcessWindow
 from waybar_toolkit.waybar.waybar_window import WaybarConfigWindow
@@ -124,6 +125,13 @@ class MainWindow(Gtk.ApplicationWindow):
             )
         )
 
+        grid.append(
+            self._make_utility_button(
+                "🧩", "Default Apps", "Choose which app opens what",
+                self._open_defaults,
+            )
+        )
+
     def _make_utility_button(
         self, icon: str, label: str, description: str, callback
     ) -> Gtk.Button:
@@ -167,4 +175,8 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _open_waybar(self) -> None:
         win = WaybarConfigWindow(self._app)
+        win.present()
+
+    def _open_defaults(self) -> None:
+        win = DefaultAppsWindow(self._app)
         win.present()

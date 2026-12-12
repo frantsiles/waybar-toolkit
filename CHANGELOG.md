@@ -3,6 +3,7 @@
 
 ### Added
 - Monitor Manager: **Make permanent** button (Hyprland with `hyprland.lua`). It applies the layout and writes it to `~/.config/hypr/waybar_toolkit_monitors.lua`; the first time it backs up `hyprland.lua` (`hyprland.lua.bak-<timestamp>`) and adds `pcall(require, "waybar_toolkit_monitors")` after the existing `hl.monitor` calls, so the layout is used at every login and survives `hyprctl reload`.
+- Default Apps manager (`waybar-toolkit --defaults`, or the 🧩 tile in the hub): pick the app that opens links, folders, text, PDFs, images, video, audio, archives and `mailto:` links. Each category sets every MIME type the chosen app supports through Gio (same `~/.config/mimeapps.list` as `xdg-mime`), flags categories whose types open with different apps, lists `NoDisplay` handlers such as imv, and warns when a desktop-specific `<desktop>-mimeapps.list` would override the choice.
 
 ### Fixed
 - The status message after Apply is no longer replaced by "N monitor(s) detected" when the layout refreshes.
