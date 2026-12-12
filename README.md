@@ -330,6 +330,10 @@ This project was built with the help of **Oz (Warp AI)** as a development assist
 
 Transparency matters. This is open source because the goal is to help the Wayland/Hyprland community, not to take credit for work that isn't entirely manual.
 
+## Roadmap
+
+Planned work (keybind viewer, system & maintenance page, quick controls, live Hyprland settings, wallpapers…) is tracked in [ROADMAP.md](ROADMAP.md).
+
 ## Contributing
 
 Contributions are welcome! Feel free to open issues or PRs.

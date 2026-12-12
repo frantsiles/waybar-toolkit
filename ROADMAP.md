@@ -1,0 +1,144 @@
+# Roadmap
+
+Plan de trabajo de waybar-toolkit después de la v0.4.1. Cada fase es una
+versión: se hace en su propia rama y PR, y se publica con el flujo de
+siempre (PR de versión → tag `vX.Y.Z` → `scripts/install-release.sh`).
+
+El orden prioriza **valor / esfuerzo** y lo que sirve en el día a día de
+un escritorio Hyprland (config en Lua, Waybar, rofi, swaync). Las ideas
+salen de revisar proyectos parecidos: hyprKCS, nwg-shell (nwg-displays,
+nwg-look, nwg-panel), HyprMod, Hyprland Settings de ML4W, Better Control,
+Waypaper y vsWaybar Studio.
+
+## Estado actual (v0.4.1)
+
+| Módulo | Qué hace |
+|---|---|
+| Monitors | Distribución visual, identificar, brillo/contraste (DDC), perfiles, "Make permanent" en `hyprland.lua` |
+| Processes | Gráficas de CPU/RAM, lista/árbol/por usuario, señales |
+| Waybar | Reordenar, añadir y quitar módulos; copias de seguridad; recarga |
+| Default Apps | App por defecto por categoría (navegador, archivos, PDF…) vía Gio |
+| Infraestructura | Una sola ventana con navegación, CI (ruff + pytest + paquete Arch), releases con `.pkg.tar.zst` |
+
+## Fase 0 — Base técnica (antes o junto a la v0.5.0)
+
+Pequeños arreglos que hacen más fáciles todas las fases siguientes.
+
+- [ ] **Clase base `Page`**: `TITLE`, `DEFAULT_SIZE` y un helper que
+      instale el CSS **una sola vez** por display (hoy cada vez que se abre
+      un módulo se añade otro `CssProvider`).
+- [ ] **Acciones con privilegios**: un helper común con `pkexec`
+      (polkit) para lo que necesite root (fstab, servicios del sistema),
+      mostrando siempre qué se va a ejecutar antes de pedir la contraseña.
+- [ ] **Idioma**: decidir si la interfaz se queda en inglés o se traduce
+      (gettext). Hoy mezcla inglés (UI) con config en español.
+- [ ] **Empaquetado**: documentar que el paquete hay que reconstruirlo
+      cuando Arch sube de versión de Python (instala en
+      `site-packages` de la versión concreta).
+
+## Fase 1 — v0.5.0: Atajos de teclado
+
+**Objetivo:** ver todos los atajos de Hyprland en una lista con
+buscador, para no tener que recordarlos ni abrir `hyprland.lua`.
+
+- **Fuente de datos:** `hyprctl binds -j` (76 atajos en este equipo).
+  Trae modificadores (`modmask`), tecla, submap, flags (`locked`,
+  `repeat`, `mouse`…) y `description`.
+- **Vista:** tabla agrupada por categoría (apps, ventanas, espacios,
+  sesión, multimedia), con buscador por tecla o descripción. Los
+  modificadores se muestran legibles (`64` → `Super`).
+- **Extras:** exportar a Markdown (cheatsheet) y abrir `hyprland.lua` en
+  la línea del atajo.
+
+**Riesgo conocido — config en Lua:** con `hyprland.lua`, `hyprctl binds`
+no dice qué ejecuta cada atajo: devuelve
+`dispatcher = "HL.Dispatcher(exec_cmd)"` y un número como `arg`. Además,
+ninguno de los atajos actuales tiene descripción. Opciones, en orden de
+preferencia:
+
+1. Añadir descripciones en la config (comprobar si `hl.bind(keys, dsp,
+   opts)` acepta una descripción en `opts`; el helper `b()` de
+   `hyprland.lua` ya reenvía `opts`).
+2. Leer `hyprland.lua` como texto para mostrar la línea de cada atajo
+   (frágil: depende de cómo esté escrita la config).
+3. Mostrar solo tecla + descripción y marcar los que no tienen.
+
+**Listo cuando:** se ven todos los atajos con modificadores legibles,
+el buscador filtra al momento, los que no tienen descripción aparecen
+marcados, y hay tests del parser de `hyprctl binds -j` con datos de
+ejemplo.
+
+## Fase 2 — v0.6.0: Sistema y mantenimiento
+
+**Objetivo:** detectar y arreglar desde la GUI los problemas que hoy
+obligan a ir a la terminal. Es la parte más propia del proyecto: no hay
+otra herramienta que lo junte.
+
+- **Reinicio pendiente:** avisar cuando el kernel en uso (`uname -r`)
+  no tiene módulos en `/usr/lib/modules` (kernel actualizado sin
+  reiniciar). Ese caso rompió el montaje NTFS y la red de Docker el
+  2026-12-11. Opcional: un indicador en Waybar.
+- **Discos:** lista de particiones (`lsblk -J`) con tipo, etiqueta,
+  uso y punto de montaje; montar/desmontar con `udisksctl`; activar
+  "montar al arrancar" (entrada en `/etc/fstab` con `nofail` y
+  `x-systemd.device-timeout`, copia de seguridad previa y validación
+  con `findmnt --verify`).
+- **Actualizaciones:** número de paquetes pendientes (`checkupdates`,
+  del paquete `pacman-contrib`, que hoy **no está instalado**).
+- **Servicios:** estado de servicios pesados (Ollama, Docker…) con
+  encender/apagar, reutilizando la idea de `svc` de linux-utils.
+
+**Listo cuando:** el aviso de reinicio pendiente se puede probar con
+datos simulados, la entrada de fstab que se genera es idéntica a la que
+se hizo a mano para DATA, y ninguna acción con root se ejecuta sin
+mostrar antes el comando.
+
+## Fase 3 — v0.7.0: Controles rápidos
+
+**Objetivo:** lo que se cambia varias veces al día, en un sitio.
+
+- **Audio:** salida y entrada por defecto, volumen por dispositivo
+  (`wpctl`, ya instalado).
+- **Perfil de energía:** `powerprofilesctl` (instalado); conecta con el
+  script `autoperfil` de linux-utils.
+- **Luz nocturna:** `hyprsunset` (no instalado; sería dependencia
+  opcional).
+- Wi-Fi y Bluetooth quedan fuera: ya los cubren nettui y blueman.
+
+## Fase 4 — v0.8.0: Ajustes de Hyprland en vivo
+
+**Objetivo:** cambiar gaps, bordes, redondeo, blur, sombras y
+animaciones viendo el resultado al momento, como HyprMod o el Hyprland
+Settings de ML4W.
+
+- Aplicar con `hyprctl eval` (lo que ya funciona con la config Lua en
+  el módulo de monitores).
+- **"Make permanent"** reutilizando `monitors/persist.py`: escribir un
+  archivo propio (`waybar_toolkit_settings.lua`) e incluirlo con
+  `pcall(require, …)`, con copia de seguridad de `hyprland.lua`.
+- Botón para volver a los valores de la config.
+
+## Fase 5 — v0.9.0: Fondos de pantalla
+
+- Elegir carpeta, ver miniaturas y aplicar con `hyprpaper` (instalado);
+  soporte opcional para swww/awww.
+- Fondo por monitor y "hacer permanente" en la config de hyprpaper.
+
+## Más adelante (backlog)
+
+- **Waybar avanzado:** catálogo de módulos con plantillas y edición de
+  `style.css` con vista previa (estilo vsWaybar Studio / Cuttlefish).
+- **Monitores nivel 2:** asignar espacios de trabajo a monitores y
+  cambiar de perfil solo al conectar o desconectar una pantalla
+  (estilo kanshi / nwg-displays).
+- **Apps de inicio:** gestionar lo que arranca con la sesión.
+- **Apariencia GTK:** tema, iconos, cursor y fuentes. Baja prioridad:
+  `nwg-look` ya está instalado; como mínimo, un acceso directo a él.
+
+## Cómo se trabaja cada fase
+
+1. Rama `feat/<fase>` desde `main`.
+2. Backend sin GTK (testeable en CI sin PyGObject) + página GTK.
+3. Tests del backend con datos simulados; prueba visual en Hyprland.
+4. Entrada en `CHANGELOG.md` → PR → merge.
+5. PR de versión → tag → release → `scripts/install-release.sh`.
