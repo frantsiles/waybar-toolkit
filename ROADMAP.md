@@ -111,7 +111,10 @@ mostrar antes el comando.
   opcional).
 - Wi-Fi y Bluetooth quedan fuera: ya los cubren nettui y blueman.
 
-## Fase 4 — v0.8.0: Ajustes de Hyprland en vivo
+## Fase 4 — v0.8.0: Ajustes de Hyprland en vivo ✅
+
+> Hecha (módulo **Hyprland Settings**, `waybar-toolkit -H`). Se guarda en
+> `waybar_toolkit_settings.lua`, incluido al final de `hyprland.lua`.
 
 **Objetivo:** cambiar gaps, bordes, redondeo, blur, sombras y
 animaciones viendo el resultado al momento, como HyprMod o el Hyprland
