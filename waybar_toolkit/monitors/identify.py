@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib  # noqa: E402
 
+from waybar_toolkit.i18n import _  # noqa: E402
 from waybar_toolkit.monitors.backend import Monitor  # noqa: E402
 from waybar_toolkit.monitors.monitor_canvas import _lookup_color, _rgba  # noqa: E402
 
@@ -27,7 +28,7 @@ class IdentifyOverlay(Gtk.Window):
         self._index = index
 
         self.set_decorated(False)
-        self.set_title(f"Identify {monitor.name}")
+        self.set_title(_("Identify {name}").format(name=monitor.name))
         self.set_default_size(monitor.width, monitor.height)
 
         # Drawing area for custom rendering
@@ -39,7 +40,7 @@ class IdentifyOverlay(Gtk.Window):
 
         # Click to dismiss
         click = Gtk.GestureClick.new()
-        click.connect("released", lambda *_: self.close())
+        click.connect("released", lambda *_args: self.close())
         canvas.add_controller(click)
 
         # Auto-close after N seconds
@@ -94,7 +95,7 @@ class IdentifyOverlay(Gtk.Window):
         cr.set_font_size(min(16, height * 0.028))
         info = f"{self._monitor.width}x{self._monitor.height}@{self._monitor.refresh_rate:.0f}Hz"
         if self._monitor.scale != 1.0:
-            info += f"  (scale {self._monitor.scale}x)"
+            info += "  " + _("(scale {scale}x)").format(scale=self._monitor.scale)
         extents = cr.text_extents(info)
         cr.move_to(width / 2 - extents.width / 2, height / 2 + 115)
         cr.show_text(info)

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from waybar_toolkit.i18n import _
 from waybar_toolkit.monitors.persist import hypr_config_dir
 from waybar_toolkit.utils.files import atomic_write
 
@@ -51,11 +52,13 @@ def list_images(folder: Path) -> list[Path]:
 def validate_path(path: Path) -> str | None:
     """Error message, or None if hyprpaper can be given this path."""
     if "," in str(path) or "\n" in str(path):
-        return "hyprpaper cannot use paths that contain commas."
+        return _("hyprpaper cannot use paths that contain commas.")
     if path.suffix.lower() not in IMAGE_EXTENSIONS:
-        return f"Unsupported image type {path.suffix or '(none)'}."
+        return _("Unsupported image type {extension}.").format(
+            extension=path.suffix or _("(none)")
+        )
     if not path.is_file():
-        return f"{path} does not exist."
+        return _("{path} does not exist.").format(path=path)
     return None
 
 
@@ -81,7 +84,7 @@ def parse_listactive(text: str) -> dict[str, str]:
     for line in text.splitlines():
         if ":" not in line:
             continue
-        monitor, _, path = line.partition(":")
+        monitor, _sep, path = line.partition(":")
         monitor, path = monitor.strip(), path.strip()
         if monitor and path.startswith(("/", "~")):
             active[monitor] = path
@@ -127,12 +130,12 @@ def wallpaper_request(path: Path, monitor: str = ALL_MONITORS, fit: str = "cover
 def set_wallpaper(path: Path, monitor: str = ALL_MONITORS, fit: str = "cover") -> None:
     if not hyprpaper_running():
         if not hyprpaper_installed():
-            raise WallpaperError("hyprpaper is not installed")
+            raise WallpaperError(_("hyprpaper is not installed"))
         subprocess.Popen(
             ["hyprpaper"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
-        raise WallpaperError("hyprpaper was not running; it was started — try again")
+        raise WallpaperError(_("hyprpaper was not running; it was started — try again"))
     _hyprctl("hyprpaper", "wallpaper", wallpaper_request(path, monitor, fit))
 
 

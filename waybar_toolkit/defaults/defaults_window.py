@@ -18,6 +18,7 @@ from waybar_toolkit.defaults.backend import (  # noqa: E402
     display_labels,
     overriding_mimeapps_files,
 )
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.utils.page import Page  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -45,13 +46,13 @@ CSS = """
 }
 """
 
-_NONE_LABEL = "— None —"
+_NONE_LABEL = N_("— None —")
 
 
 class DefaultAppsPage(Page):
     """One row per category with a dropdown of the apps that can handle it."""
 
-    TITLE = "Default Apps"
+    TITLE = N_("Default Apps")
     DEFAULT_SIZE = (620, 600)
     CSS = CSS
 
@@ -77,13 +78,13 @@ class DefaultAppsPage(Page):
         header.set_margin_end(12)
         header.set_margin_top(8)
         header.set_margin_bottom(8)
-        title = Gtk.Label(label="Choose which app opens each kind of file or link")
+        title = Gtk.Label(label=_("Choose which app opens each kind of file or link"))
         title.set_halign(Gtk.Align.START)
         title.set_hexpand(True)
         title.add_css_class("dim-label")
         header.append(title)
-        refresh = Gtk.Button(label="⟳ Refresh")
-        refresh.connect("clicked", lambda *_: self._load())
+        refresh = Gtk.Button(label=_("⟳ Refresh"))
+        refresh.connect("clicked", lambda *_args: self._load())
         header.append(refresh)
         root.append(header)
 
@@ -134,7 +135,7 @@ class DefaultAppsPage(Page):
 
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         text.set_hexpand(True)
-        label = Gtk.Label(label=state.category.label, xalign=0)
+        label = Gtk.Label(label=_(state.category.label), xalign=0)
         label.add_css_class("defaults-label")
         text.append(label)
         types = Gtk.Label(label=", ".join(state.category.mime_types), xalign=0)
@@ -142,8 +143,10 @@ class DefaultAppsPage(Page):
         types.set_wrap(True)
         text.append(types)
         mixed = Gtk.Label(
-            label="⚠ Some of these types open with a different app — "
-            "pick one to unify them",
+            label=_(
+                "⚠ Some of these types open with a different app — "
+                "pick one to unify them"
+            ),
             xalign=0,
         )
         mixed.add_css_class("defaults-mixed")
@@ -159,7 +162,7 @@ class DefaultAppsPage(Page):
         ids = [a.app_id for a in state.candidates]
         if state.current is None:
             options.insert(0, None)
-            labels.insert(0, _NONE_LABEL)
+            labels.insert(0, _(_NONE_LABEL))
             selected = 0
         elif state.current in ids:
             selected = ids.index(state.current)
@@ -192,7 +195,7 @@ class DefaultAppsPage(Page):
             states = self._backend.get_all(CATEGORIES)
         except Exception:
             logger.exception("Could not read default applications")
-            self._set_status("✘ Could not read default applications")
+            self._set_status("✘ " + _("Could not read default applications"))
             return
 
         for state in states:
@@ -202,11 +205,13 @@ class DefaultAppsPage(Page):
         if overriding:
             names = ", ".join(str(p) for p in overriding)
             self._warning.set_text(
-                f"⚠ {names} exists and takes precedence over mimeapps.list; "
-                "entries there may override the choices made here."
+                _(
+                    "⚠ {names} exists and takes precedence over mimeapps.list; "
+                    "entries there may override the choices made here."
+                ).format(names=names)
             )
         self._warning.set_visible(bool(overriding))
-        self._set_status(f"{len(states)} categories loaded")
+        self._set_status(_("{count} categories loaded").format(count=len(states)))
 
     def _on_selected(
         self,
@@ -226,9 +231,11 @@ class DefaultAppsPage(Page):
             return
         unchanged = len(state.category.mime_types) - len(changed)
         mixed_label.set_visible(self._backend.get_state(state.category).mixed)
-        msg = f"✔ {state.category.label} → {app.name}"
+        msg = f"✔ {_(state.category.label)} → {app.name}"
         if unchanged:
-            msg += f" ({unchanged} type(s) not supported by this app)"
+            msg += " " + _("({count} type(s) not supported by this app)").format(
+                count=unchanged
+            )
         self._set_status(msg)
 
     def _set_status(self, msg: str) -> None:

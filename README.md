@@ -71,6 +71,9 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Live, per monitor** — Click to apply on all monitors or just one, with fit mode (cover, contain, tile, fill), through `hyprctl hyprpaper wallpaper`
 - **Make permanent** — Rewrites the `wallpaper { … }` blocks of `hyprpaper.conf` (backed up first), keeping its other settings
 
+### Settings & language
+- **English or Spanish** — The interface is available in English and Spanish. Pick a language in **Settings** (⚙ in the hub) or leave it on *Automatic* to follow the system locale (`LANG`); it switches immediately and is saved in `~/.config/waybar-toolkit/settings.json`
+
 ### Waybar Integration
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
@@ -315,6 +318,10 @@ waybar-toolkit --hyprsettings
 # Open Wallpapers (hyprpaper) directly
 waybar-toolkit -B
 waybar-toolkit --wallpapers
+
+# Open Settings (interface language) directly
+waybar-toolkit -S
+waybar-toolkit --settings
 
 # Print system stats as JSON (for Waybar)
 waybar-toolkit-stats

@@ -22,6 +22,7 @@ from waybar_toolkit.hyprsettings.backend import (  # noqa: E402
     save_overrides,
     settings_file,
 )
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.utils.background import CoalescingWorker  # noqa: E402
 from waybar_toolkit.utils.page import Page  # noqa: E402
 
@@ -56,7 +57,7 @@ def _fmt(setting: Setting, value: float) -> str:
 class HyprSettingsPage(Page):
     """Gaps, borders, rounding, opacity, shadows, blur and animations."""
 
-    TITLE = "Hyprland Settings"
+    TITLE = N_("Hyprland Settings")
     DEFAULT_SIZE = (760, 680)
     CSS = CSS
 
@@ -72,8 +73,10 @@ class HyprSettingsPage(Page):
         self._worker = CoalescingWorker(self._apply_one, self._applied, GLib.idle_add)
 
         intro = Gtk.Label(
-            label="Changes apply instantly. Save keeps them after a restart; "
-            "Discard goes back to your config.",
+            label=_(
+                "Changes apply instantly. Save keeps them after a restart; "
+                "Discard goes back to your config."
+            ),
             xalign=0,
         )
         intro.add_css_class("hs-intro")
@@ -92,7 +95,7 @@ class HyprSettingsPage(Page):
         self.append(scroll)
 
         for section in SECTIONS:
-            header = Gtk.Label(label=section, xalign=0)
+            header = Gtk.Label(label=_(section), xalign=0)
             header.add_css_class("hs-section")
             body.append(header)
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -110,19 +113,19 @@ class HyprSettingsPage(Page):
         self._status.set_wrap(True)
         bar.append(self._status)
 
-        self._reset_btn = Gtk.Button(label="Reset saved")
+        self._reset_btn = Gtk.Button(label=_("Reset saved"))
         self._reset_btn.set_tooltip_text(
-            "Remove the values saved by Waybar Toolkit and use only hyprland.lua"
+            _("Remove the values saved by Waybar Toolkit and use only hyprland.lua")
         )
         self._reset_btn.connect("clicked", self._on_reset)
         bar.append(self._reset_btn)
 
-        self._discard_btn = Gtk.Button(label="Discard")
-        self._discard_btn.set_tooltip_text("Reload Hyprland's config (undo unsaved changes)")
+        self._discard_btn = Gtk.Button(label=_("Discard"))
+        self._discard_btn.set_tooltip_text(_("Reload Hyprland's config (undo unsaved changes)"))
         self._discard_btn.connect("clicked", self._on_discard)
         bar.append(self._discard_btn)
 
-        self._save_btn = Gtk.Button(label="Save")
+        self._save_btn = Gtk.Button(label=_("Save"))
         self._save_btn.add_css_class("suggested-action")
         self._save_btn.connect("clicked", self._on_save)
         bar.append(self._save_btn)
@@ -142,17 +145,17 @@ class HyprSettingsPage(Page):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         text.set_size_request(220, -1)
         title = Gtk.Box(spacing=6)
-        lbl = Gtk.Label(label=setting.label, xalign=0)
+        lbl = Gtk.Label(label=_(setting.label), xalign=0)
         lbl.add_css_class("hs-label")
         title.append(lbl)
-        badge = Gtk.Label(label="saved")
+        badge = Gtk.Label(label=_("saved"))
         badge.add_css_class("hs-badge")
-        badge.set_tooltip_text(f"Saved in {settings_file().name}")
+        badge.set_tooltip_text(_("Saved in {file}").format(file=settings_file().name))
         badge.set_visible(False)
         title.append(badge)
         text.append(title)
         if setting.hint:
-            hint = Gtk.Label(label=setting.hint, xalign=0)
+            hint = Gtk.Label(label=_(setting.hint), xalign=0)
             hint.add_css_class("hs-hint")
             text.append(hint)
         row.append(text)
@@ -217,8 +220,10 @@ class HyprSettingsPage(Page):
             self._loading = False
         self._update_buttons()
         if self._values:
-            saved = f" · {len(self._saved)} saved by Waybar Toolkit" if self._saved else ""
-            self._status.set_text(f"Showing Hyprland's current values{saved}")
+            text = _("Showing Hyprland's current values")
+            if self._saved:
+                text += " · " + _("{count} saved by Waybar Toolkit").format(count=len(self._saved))
+            self._status.set_text(text)
 
     def _update_buttons(self) -> None:
         self._save_btn.set_sensitive(bool(self._dirty))
@@ -244,7 +249,9 @@ class HyprSettingsPage(Page):
         if error:
             self._status.set_text(f"✘ {error}")
         else:
-            self._status.set_text(f"Live: {len(self._dirty)} unsaved change(s)")
+            self._status.set_text(
+                _("Live: {count} unsaved change(s)").format(count=len(self._dirty))
+            )
 
     # ------------------------------------------------------------------
     # Actions
@@ -255,16 +262,18 @@ class HyprSettingsPage(Page):
         try:
             result = save_overrides(overrides)
         except (OSError, FileNotFoundError) as exc:
-            self._status.set_text(f"✘ Could not save: {exc}")
+            self._status.set_text("✘ " + _("Could not save: {error}").format(error=exc))
             return
         self._saved = overrides
         self._dirty.clear()
         for key, (_w, _l, badge) in self._widgets.items():
             badge.set_visible(key in self._saved)
         self._update_buttons()
-        msg = f"✔ Saved to {result.file}"
+        msg = "✔ " + _("Saved to {path}").format(path=result.file)
         if result.include_added:
-            msg += f" (hyprland.lua now loads it; backup: {result.backup.name})"
+            msg += " " + _("(hyprland.lua now loads it; backup: {backup})").format(
+                backup=result.backup.name
+            )
         self._status.set_text(msg)
 
     def _on_discard(self, _btn) -> None:
@@ -275,16 +284,16 @@ class HyprSettingsPage(Page):
             return
         # Give Hyprland a moment to re-run the config before reading back
         GLib.timeout_add(400, lambda: (self._load(), self._status.set_text(
-            "✔ Discarded: back to your config"), False)[2])
+            "✔ " + _("Discarded: back to your config")), False)[2])
 
     def _on_reset(self, _btn) -> None:
         dialog = Gtk.AlertDialog(
-            message="Remove saved settings?",
-            detail=(
-                f"The values saved in {settings_file().name} are cleared and "
+            message=_("Remove saved settings?"),
+            detail=_(
+                "The values saved in {file} are cleared and "
                 "Hyprland reloads using only hyprland.lua."
-            ),
-            buttons=["Cancel", "Remove"],
+            ).format(file=settings_file().name),
+            buttons=[_("Cancel"), _("Remove")],
             cancel_button=0,
             default_button=0,
         )
@@ -302,6 +311,6 @@ class HyprSettingsPage(Page):
                 self._status.set_text(f"✘ {exc}")
                 return
             GLib.timeout_add(400, lambda: (self._load(), self._status.set_text(
-                "✔ Saved settings removed"), False)[2])
+                "✔ " + _("Saved settings removed")), False)[2])
 
         dialog.choose(self.get_root(), None, _chosen)

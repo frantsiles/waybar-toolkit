@@ -14,6 +14,7 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from waybar_toolkit.i18n import N_, _
 from waybar_toolkit.utils.privileged import RunResult, run_user
 
 # ----------------------------------------------------------------------
@@ -77,7 +78,9 @@ def _pactl(*args: str) -> str:
             ["pactl", *args], capture_output=True, text=True, timeout=5, check=True
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise AudioError(f"pactl {' '.join(args)} failed: {exc}") from exc
+        raise AudioError(
+            _("{command} failed: {error}").format(command="pactl " + " ".join(args), error=exc)
+        ) from exc
     return proc.stdout
 
 
@@ -126,10 +129,11 @@ def mute_command(device: AudioDevice, muted: bool, output: bool) -> list[str]:
 # Power profiles (power-profiles-daemon)
 # ----------------------------------------------------------------------
 
+# Values are marked with N_(); translate with _() when shown
 PROFILE_LABELS = {
-    "power-saver": "Power saver",
-    "balanced": "Balanced",
-    "performance": "Performance",
+    "power-saver": N_("Power saver"),
+    "balanced": N_("Balanced"),
+    "performance": N_("Performance"),
 }
 
 
@@ -177,7 +181,7 @@ def power_profiles() -> PowerProfiles | None:
 
 def set_power_profile(profile: str) -> RunResult:
     if profile not in PROFILE_LABELS:
-        return RunResult(False, f"Unknown profile {profile!r}")
+        return RunResult(False, _("Unknown profile {profile}").format(profile=repr(profile)))
     return run_user(["powerprofilesctl", "set", profile], timeout=10)
 
 

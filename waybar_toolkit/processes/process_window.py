@@ -8,6 +8,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject, Gio, Gtk, Pango  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _
 from waybar_toolkit.processes.backend import (
     ProcessBackend,
     ProcessBackendError,
@@ -136,17 +137,18 @@ CSS = """
 """
 
 # View modes
-VIEW_FLAT = "Flat"
-VIEW_TREE = "Tree"
-VIEW_USER = "By User"
+# View modes (also the dropdown labels, translated when shown)
+VIEW_FLAT = N_("Flat")
+VIEW_TREE = N_("Tree")
+VIEW_USER = N_("By User")
 
 # Sort columns
 SORT_PID = "PID"
-SORT_NAME = "Name"
-SORT_USER = "User"
+SORT_NAME = N_("Name")
+SORT_USER = N_("User")
 SORT_CPU = "CPU%"
 SORT_MEM = "MEM%"
-SORT_STATE = "State"
+SORT_STATE = N_("State")
 
 # Refresh interval (ms)
 REFRESH_MS = 2000
@@ -176,7 +178,7 @@ class ProcessListItem(GObject.Object):
 class ProcessPage(Page):
     """The Process Manager window."""
 
-    TITLE = "Process Manager"
+    TITLE = N_("Process Manager")
     DEFAULT_SIZE = (780, 620)
     CSS = CSS
 
@@ -228,18 +230,18 @@ class ProcessPage(Page):
 
         # Search
         self._search_entry = Gtk.SearchEntry()
-        self._search_entry.set_placeholder_text("Search processes...")
+        self._search_entry.set_placeholder_text(_("Search processes…"))
         self._search_entry.add_css_class("search-entry")
         self._search_entry.connect("search-changed", self._on_search_changed)
         toolbar.append(self._search_entry)
 
         # View mode dropdown
-        view_label = Gtk.Label(label="View:")
+        view_label = Gtk.Label(label=_("View:"))
         view_label.add_css_class("info-label")
         toolbar.append(view_label)
 
         self._view_dropdown = Gtk.DropDown.new_from_strings(
-            [VIEW_FLAT, VIEW_TREE, VIEW_USER]
+            [_(v) for v in (VIEW_FLAT, VIEW_TREE, VIEW_USER)]
         )
         self._view_dropdown.set_selected(0)
         self._view_dropdown.connect("notify::selected", self._on_view_changed)
@@ -251,7 +253,7 @@ class ProcessPage(Page):
         toolbar.append(spacer)
 
         # Signal dropdown
-        sig_label = Gtk.Label(label="Signal:")
+        sig_label = Gtk.Label(label=_("Signal:"))
         sig_label.add_css_class("info-label")
         toolbar.append(sig_label)
 
@@ -262,7 +264,7 @@ class ProcessPage(Page):
         toolbar.append(self._signal_dropdown)
 
         # Send signal button
-        kill_btn = Gtk.Button(label="Send Signal")
+        kill_btn = Gtk.Button(label=_("Send Signal"))
         kill_btn.add_css_class("action-button")
         kill_btn.add_css_class("danger-button")
         kill_btn.connect("clicked", self._on_send_signal)
@@ -272,8 +274,8 @@ class ProcessPage(Page):
         refresh_btn = Gtk.Button(label="↻")
         refresh_btn.add_css_class("action-button")
         refresh_btn.add_css_class("toolbar-button")
-        refresh_btn.set_tooltip_text("Refresh now")
-        refresh_btn.connect("clicked", lambda *_: self._refresh())
+        refresh_btn.set_tooltip_text(_("Refresh now"))
+        refresh_btn.connect("clicked", lambda *_args: self._refresh())
         toolbar.append(refresh_btn)
 
         # --- Separator ---
@@ -323,7 +325,7 @@ class ProcessPage(Page):
         main_box.append(self._details_box)
 
         # --- Status bar ---
-        self._status_label = Gtk.Label(label="Loading...")
+        self._status_label = Gtk.Label(label=_("Loading…"))
         self._status_label.add_css_class("status-bar")
         self._status_label.set_halign(Gtk.Align.START)
         self._status_label.set_hexpand(True)
@@ -361,7 +363,7 @@ class ProcessPage(Page):
             arrow = ""
             if col_name == self._sort_col:
                 arrow = " ▲" if self._sort_asc else " ▼"
-            btn = Gtk.Button(label=f"{col_name}{arrow}")
+            btn = Gtk.Button(label=f"{_(col_name)}{arrow}")
             btn.add_css_class("col-header")
             btn.set_size_request(width, -1)
             btn.set_hexpand(col_name == SORT_NAME)
@@ -398,20 +400,26 @@ class ProcessPage(Page):
             uptime = self._backend.format_uptime(stats.uptime_seconds)
             load = ", ".join(f"{avg:.2f}" for avg in stats.load_avg)
             self._set_status(
-                f"{stats.process_count} processes | "
-                f"CPU {stats.cpu_percent_total:.1f}% | "
-                f"RAM {stats.mem_used_kb // 1024}MB / "
-                f"{stats.mem_total_kb // 1024}MB | "
-                f"Load: {load} | Up: {uptime}"
+                _(
+                    "{count} processes | CPU {cpu}% | RAM {used}MB / {total}MB"
+                    " | Load: {load} | Up: {uptime}"
+                ).format(
+                    count=stats.process_count,
+                    cpu=f"{stats.cpu_percent_total:.1f}",
+                    used=stats.mem_used_kb // 1024,
+                    total=stats.mem_total_kb // 1024,
+                    load=load,
+                    uptime=uptime,
+                )
             )
         except (ProcessSnapshotError, SystemStatsError) as exc:
-            self._set_status(f"Error refreshing process data: {exc}")
+            self._set_status(_("Error refreshing process data: {error}").format(error=exc))
         except ProcessBackendError:
             logger.exception("Process backend error while refreshing data")
-            self._set_status("Error refreshing process data")
+            self._set_status(_("Error refreshing process data"))
         except Exception:
             logger.exception("Unexpected error while refreshing process data")
-            self._set_status("Unexpected error refreshing process data")
+            self._set_status(_("Unexpected error refreshing process data"))
 
     # ------------------------------------------------------------------
     # List building
@@ -689,7 +697,11 @@ class ProcessPage(Page):
         box.append(spacer)
 
         stats = Gtk.Label(
-            label=f"{group.count} proc | CPU {group.total_cpu:.1f}% | MEM {group.total_mem:.1f}%"
+            label=_("{count} proc | CPU {cpu}% | MEM {mem}%").format(
+                count=group.count,
+                cpu=f"{group.total_cpu:.1f}",
+                mem=f"{group.total_mem:.1f}",
+            )
         )
         stats.add_css_class("info-label")
         box.append(stats)
@@ -714,12 +726,12 @@ class ProcessPage(Page):
 
         details = self._backend.get_process_details(pid)
         if not details:
-            lbl = Gtk.Label(label=f"Process {pid} no longer exists")
+            lbl = Gtk.Label(label=_("Process {pid} no longer exists").format(pid=pid))
             lbl.add_css_class("info-label")
             self._details_box.append(lbl)
             return
 
-        title = Gtk.Label(label=f"Details — PID {pid}")
+        title = Gtk.Label(label=_("Details — PID {pid}").format(pid=pid))
         title.add_css_class("details-title")
         title.set_halign(Gtk.Align.START)
         self._details_box.append(title)
@@ -728,17 +740,18 @@ class ProcessPage(Page):
         self._details_box.append(grid)
 
         row = 0
+        na = _("N/A")
         fields = [
-            ("Command", details.get("cmdline", "")),
-            ("Executable", details.get("exe", "N/A")),
-            ("Working Dir", details.get("cwd", "N/A")),
-            ("Threads", details.get("Threads", "N/A")),
-            ("VM Size", details.get("VmSize", "N/A")),
-            ("VM RSS", details.get("VmRSS", "N/A")),
-            ("VM Swap", details.get("VmSwap", "N/A")),
-            ("Open FDs", str(details.get("open_fds", "N/A"))),
-            ("Vol. Ctx Switches", details.get("voluntary_ctxt_switches", "N/A")),
-            ("Invol. Ctx Switches", details.get("nonvoluntary_ctxt_switches", "N/A")),
+            (_("Command"), details.get("cmdline", "")),
+            (_("Executable"), details.get("exe", na)),
+            (_("Working Dir"), details.get("cwd", na)),
+            (_("Threads"), details.get("Threads", na)),
+            (_("VM Size"), details.get("VmSize", na)),
+            (_("VM RSS"), details.get("VmRSS", na)),
+            (_("VM Swap"), details.get("VmSwap", na)),
+            (_("Open FDs"), str(details.get("open_fds", na))),
+            (_("Vol. Ctx Switches"), details.get("voluntary_ctxt_switches", na)),
+            (_("Invol. Ctx Switches"), details.get("nonvoluntary_ctxt_switches", na)),
         ]
         for label_text, value_text in fields:
             lbl = Gtk.Label(label=f"{label_text}:")
@@ -795,7 +808,7 @@ class ProcessPage(Page):
 
     def _on_send_signal(self, *_args) -> None:
         if self._selected_pid <= 0:
-            self._set_status("No process selected")
+            self._set_status(_("No process selected"))
             return
 
         sig_names = list(SIGNALS.keys())
@@ -809,11 +822,15 @@ class ProcessPage(Page):
         ok = self._backend.send_signal(self._selected_pid, sig_val)
         if ok:
             self._set_status(
-                f"Sent {sig_name} to PID {self._selected_pid}"
+                _("Sent {signal} to PID {pid}").format(
+                    signal=sig_name, pid=self._selected_pid
+                )
             )
         else:
             self._set_status(
-                f"Failed to send {sig_name} to PID {self._selected_pid} (permission denied?)"
+                _("Failed to send {signal} to PID {pid} (permission denied?)").format(
+                    signal=sig_name, pid=self._selected_pid
+                )
             )
 
     def _on_toggle_tree_node(self, btn, pid: int) -> None:

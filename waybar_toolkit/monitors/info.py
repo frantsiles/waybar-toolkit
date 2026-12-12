@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _
 from waybar_toolkit.monitors.backend import Monitor
 
 if TYPE_CHECKING:
@@ -19,11 +20,11 @@ _VCP_POWER_STATE = 0xD6
 _VCP_INPUT_SOURCE = 0x60
 
 _POWER_LABELS: dict[int, str] = {
-    1: "On",
-    2: "Standby",
-    3: "Suspend",
-    4: "Off (hard)",
-    5: "On (hardwired)",
+    1: N_("On"),
+    2: N_("Standby"),
+    3: N_("Suspend"),
+    4: N_("Off (hard)"),
+    5: N_("On (hardwired)"),
 }
 
 _INPUT_LABELS: dict[int, str] = {
@@ -40,7 +41,7 @@ _INPUT_LABELS: dict[int, str] = {
 
 def _diagonal_inches(w_mm: int, h_mm: int) -> str:
     if w_mm <= 0 or h_mm <= 0:
-        return "Unknown"
+        return _("Unknown")
     return f'{math.sqrt(w_mm**2 + h_mm**2) / 25.4:.1f}"'
 
 
@@ -63,7 +64,7 @@ class MonitorInfoPanel(Gtk.Expander):
     """Collapsible panel with EDID static info and DDC/CI VCP data when available."""
 
     def __init__(self, monitor: Monitor, brightness: BrightnessBackend) -> None:
-        super().__init__(label="ℹ Monitor Info")
+        super().__init__(label=_("ℹ Monitor Info"))
         self.set_margin_top(8)
         self._monitor = monitor
         self._brightness = brightness
@@ -80,7 +81,7 @@ class MonitorInfoPanel(Gtk.Expander):
         if brightness.is_ddc_available(monitor.name, model=monitor.model):
             self._load_ddc_async()
         else:
-            note = _val("DDC/CI not available on this display")
+            note = _val(_("DDC/CI not available on this display"))
             note.add_css_class("dim-label")
             self._ddc_box.append(note)
 
@@ -93,11 +94,11 @@ class MonitorInfoPanel(Gtk.Expander):
             f"  ({_diagonal_inches(mon.physical_width, mon.physical_height)})"
         )
         rows = [
-            ("Make", mon.make or "—"),
-            ("Model", mon.model or "—"),
-            ("Serial", mon.serial or "—"),
-            ("Size", size_str),
-            ("Modes", str(len(mon.modes))),
+            (_("Make"), mon.make or "—"),
+            (_("Model"), mon.model or "—"),
+            (_("Serial"), mon.serial or "—"),
+            (_("Size"), size_str),
+            (_("Modes"), str(len(mon.modes))),
         ]
         for i, (label, value) in enumerate(rows):
             grid.attach(_lbl(label), 0, i, 1, 1)
@@ -114,7 +115,7 @@ class MonitorInfoPanel(Gtk.Expander):
         spinner_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         spinner = Gtk.Spinner()
         spinner.start()
-        note = _val("Loading DDC/CI data…")
+        note = _val(_("Loading DDC/CI data…"))
         note.add_css_class("dim-label")
         spinner_row.append(spinner)
         spinner_row.append(note)
@@ -145,7 +146,7 @@ class MonitorInfoPanel(Gtk.Expander):
         self._ddc_box.append(title)
 
         if not results:
-            note = _val("No readable VCP codes on this display")
+            note = _val(_("No readable VCP codes on this display"))
             note.add_css_class("dim-label")
             self._ddc_box.append(note)
             return GLib.SOURCE_REMOVE
@@ -154,14 +155,21 @@ class MonitorInfoPanel(Gtk.Expander):
         row = 0
 
         if "power" in results:
-            power_str = _POWER_LABELS.get(results["power"], f"Code {results['power']}")
-            grid.attach(_lbl("Power state"), 0, row, 1, 1)
+            power = results["power"]
+            power_str = (
+                _(_POWER_LABELS[power]) if power in _POWER_LABELS
+                else _("Code {code}").format(code=power)
+            )
+            grid.attach(_lbl(_("Power state")), 0, row, 1, 1)
             grid.attach(_val(power_str), 1, row, 1, 1)
             row += 1
 
         if "input" in results:
-            input_str = _INPUT_LABELS.get(results["input"], f"Source {results['input']}")
-            grid.attach(_lbl("Input source"), 0, row, 1, 1)
+            source = results["input"]
+            input_str = _INPUT_LABELS.get(
+                source, _("Source {code}").format(code=source)
+            )
+            grid.attach(_lbl(_("Input source")), 0, row, 1, 1)
             grid.attach(_val(input_str), 1, row, 1, 1)
 
         self._ddc_box.append(grid)

@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Pango  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.waybar.config_backend import (
     ALIGN_KEYS,
@@ -23,9 +24,9 @@ from waybar_toolkit.waybar.config_backend import (
 logger = logging.getLogger(__name__)
 
 _ALIGN_LABELS = {
-    "modules-left": "Left",
-    "modules-center": "Center",
-    "modules-right": "Right",
+    "modules-left": N_("Left"),
+    "modules-center": N_("Center"),
+    "modules-right": N_("Right"),
 }
 
 CSS = """
@@ -47,7 +48,7 @@ CSS = """
 class WaybarConfigPage(Page):
     """Focused Waybar module manager: reorder, add, remove, backup, reload."""
 
-    TITLE = "Waybar Manager"
+    TITLE = N_("Waybar Manager")
     DEFAULT_SIZE = (860, 520)
     CSS = CSS
 
@@ -94,7 +95,7 @@ class WaybarConfigPage(Page):
         bar.set_margin_top(8)
         bar.set_margin_bottom(8)
 
-        self._path_label = Gtk.Label(label="No config loaded")
+        self._path_label = Gtk.Label(label=_("No config loaded"))
         self._path_label.set_halign(Gtk.Align.START)
         self._path_label.set_hexpand(True)
         self._path_label.add_css_class("dim-label")
@@ -107,9 +108,9 @@ class WaybarConfigPage(Page):
         bar.append(self._bar_selector)
 
         for label, callback in [
-            ("Open in Editor", self._on_open_editor),
-            ("↺ Reload Waybar", self._on_reload_waybar),
-            ("⟳ Refresh", lambda _: self._load_config()),
+            (_("Open in Editor"), self._on_open_editor),
+            (_("↺ Reload Waybar"), self._on_reload_waybar),
+            (_("⟳ Refresh"), lambda _btn: self._load_config()),
         ]:
             btn = Gtk.Button(label=label)
             btn.connect("clicked", callback)
@@ -130,7 +131,7 @@ class WaybarConfigPage(Page):
         self._status_label.add_css_class("status-bar")
         bar.append(self._status_label)
 
-        save_btn = Gtk.Button(label="💾 Save & Reload Waybar")
+        save_btn = Gtk.Button(label=_("💾 Save & Reload Waybar"))
         save_btn.add_css_class("suggested-action")
         save_btn.connect("clicked", self._on_save)
         bar.append(save_btn)
@@ -144,16 +145,16 @@ class WaybarConfigPage(Page):
     def _load_config(self) -> None:
         path = find_config()
         if path is None:
-            self._set_status("No Waybar config found in ~/.config/waybar/")
+            self._set_status(_("No Waybar config found in {path}").format(path="~/.config/waybar/"))
             return
         try:
             self._config = WaybarConfig(path)
             self._path_label.set_text(str(path))
             self._update_bar_selector()
             self._rebuild_columns()
-            self._set_status(f"Loaded — {path}")
+            self._set_status(_("Loaded — {path}").format(path=path))
         except WaybarConfigError as e:
-            self._set_status(f"Error loading config: {e}")
+            self._set_status(_("Error loading config: {error}").format(error=e))
             logger.exception("Failed to load Waybar config")
 
     def _update_bar_selector(self) -> None:
@@ -198,7 +199,7 @@ class WaybarConfigPage(Page):
     def _build_column(self, align: str, col_idx: int) -> Gtk.Box:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
-        header = Gtk.Label(label=_ALIGN_LABELS[align])
+        header = Gtk.Label(label=_(_ALIGN_LABELS[align]))
         header.add_css_class("col-header")
         header.set_halign(Gtk.Align.CENTER)
         box.append(header)
@@ -301,7 +302,7 @@ class WaybarConfigPage(Page):
         row.set_margin_bottom(6)
 
         entry = Gtk.Entry()
-        entry.set_placeholder_text("module name…")
+        entry.set_placeholder_text(_("module name…"))
         entry.set_hexpand(True)
 
         add_btn = Gtk.Button(label="+")
@@ -347,7 +348,9 @@ class WaybarConfigPage(Page):
         self._config.set_modules(dst_align, dst)
         self._rebuild_columns()
         self._set_status(
-            f"Moved '{mod}' → {_ALIGN_LABELS[dst_align]}"
+            _("Moved '{module}' → {column}").format(
+                module=mod, column=_(_ALIGN_LABELS[dst_align])
+            )
         )
 
     def _on_remove(self, _btn, align: str, index: int) -> None:
@@ -357,7 +360,7 @@ class WaybarConfigPage(Page):
         removed = mods.pop(index)
         self._config.set_modules(align, mods)
         self._rebuild_columns()
-        self._set_status(f"Removed '{removed}'")
+        self._set_status(_("Removed '{module}'").format(module=removed))
 
     def _on_add(self, _widget, align: str, entry: Gtk.Entry) -> None:
         if self._config is None:
@@ -371,7 +374,9 @@ class WaybarConfigPage(Page):
         entry.set_text("")
         self._rebuild_columns()
         self._set_status(
-            f"Added '{name}' to {_ALIGN_LABELS[align]}"
+            _("Added '{module}' to {column}").format(
+                module=name, column=_(_ALIGN_LABELS[align])
+            )
         )
 
     # ------------------------------------------------------------------
@@ -385,7 +390,7 @@ class WaybarConfigPage(Page):
         editor = os.environ.get("EDITOR") or os.environ.get("VISUAL") or "xdg-open"
         try:
             subprocess.Popen([editor, str(self._config.path)])
-            self._set_status(f"Opened in {editor}")
+            self._set_status(_("Opened in {editor}").format(editor=editor))
         except FileNotFoundError:
             subprocess.Popen(["xdg-open", str(self._config.path)])
 
@@ -394,19 +399,19 @@ class WaybarConfigPage(Page):
             ["pkill", "-SIGUSR2", "waybar"], capture_output=True
         )
         if result.returncode == 0:
-            self._set_status("Waybar reloaded")
+            self._set_status(_("Waybar reloaded"))
         else:
-            self._set_status("Waybar not running (config saved, reload manually)")
+            self._set_status(_("Waybar not running (config saved, reload manually)"))
 
     def _on_save(self, _btn) -> None:
         if self._config is None:
             return
         try:
             backup = self._config.save()
-            self._set_status(f"Saved — backup: {backup.name}")
+            self._set_status(_("Saved — backup: {name}").format(name=backup.name))
             self._on_reload_waybar(None)
         except Exception as e:
-            self._set_status(f"Save failed: {e}")
+            self._set_status(_("Save failed: {error}").format(error=e))
             logger.exception("Save failed")
 
     # ------------------------------------------------------------------

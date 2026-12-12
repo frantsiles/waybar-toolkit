@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import _  # noqa: E402
 from waybar_toolkit.monitors.backend import Monitor  # noqa: E402
 from waybar_toolkit.monitors.layout import fit_rects  # noqa: E402
 
@@ -239,8 +240,9 @@ class MonitorCanvas(Gtk.DrawingArea):
             cr.set_source_rgba(*fg)
             cr.select_font_face("sans-serif")
             cr.set_font_size(14)
-            cr.move_to(width / 2 - 60, height / 2)
-            cr.show_text("No monitors detected")
+            text = _("No monitors detected")
+            cr.move_to(width / 2 - cr.text_extents(text).width / 2, height / 2)
+            cr.show_text(text)
             return
 
         # Scale and center the whole layout so it always fits the canvas

@@ -12,6 +12,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
+from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.utils.background import LatestRequest, run_in_background  # noqa: E402
 from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.wallpapers.backend import (  # noqa: E402
@@ -35,6 +36,14 @@ logger = logging.getLogger(__name__)
 
 THUMB_W, THUMB_H = 200, 120
 
+# Names shown for hyprpaper's fit modes; the backend always gets the value.
+FIT_LABELS = {
+    "cover": N_("Cover"),
+    "contain": N_("Contain"),
+    "tile": N_("Tile"),
+    "fill": N_("Fill"),
+}
+
 CSS = """
 .wp-thumb {
     padding: 4px;
@@ -57,7 +66,7 @@ def _short(path: str) -> str:
 class WallpapersPage(Page):
     """Pick a wallpaper per monitor (or for all), live; save to hyprpaper.conf."""
 
-    TITLE = "Wallpapers"
+    TITLE = N_("Wallpapers")
     DEFAULT_SIZE = (860, 680)
     CSS = CSS
 
@@ -81,27 +90,29 @@ class WallpapersPage(Page):
         bar.set_margin_bottom(6)
 
         self._folder_btn = Gtk.Button()
-        self._folder_btn.set_tooltip_text("Choose the wallpapers folder")
+        self._folder_btn.set_tooltip_text(_("Choose the wallpapers folder"))
         self._folder_btn.connect("clicked", self._on_choose_folder)
         bar.append(self._folder_btn)
 
         reload_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
-        reload_btn.set_tooltip_text("Reload folder")
-        reload_btn.connect("clicked", lambda *_: self._load_folder())
+        reload_btn.set_tooltip_text(_("Reload folder"))
+        reload_btn.connect("clicked", lambda *_args: self._load_folder())
         bar.append(reload_btn)
 
         spacer = Gtk.Box(hexpand=True)
         bar.append(spacer)
 
-        bar.append(Gtk.Label(label="Monitor:"))
+        bar.append(Gtk.Label(label=_("Monitor:")))
         self._monitor_dd = Gtk.DropDown.new_from_strings(
-            ["All monitors", *self._monitors[1:]]
+            [_("All monitors"), *self._monitors[1:]]
         )
-        self._monitor_dd.connect("notify::selected", lambda *_: self._highlight())
+        self._monitor_dd.connect("notify::selected", lambda *_args: self._highlight())
         bar.append(self._monitor_dd)
 
-        bar.append(Gtk.Label(label="Fit:"))
-        self._fit_dd = Gtk.DropDown.new_from_strings(list(FIT_MODES))
+        bar.append(Gtk.Label(label=_("Fit:")))
+        self._fit_dd = Gtk.DropDown.new_from_strings(
+            [_(FIT_LABELS.get(mode, mode)) for mode in FIT_MODES]
+        )
         bar.append(self._fit_dd)
         self.append(bar)
 
@@ -138,16 +149,23 @@ class WallpapersPage(Page):
         self._status.add_css_class("status-bar")
         self._status.set_wrap(True)
         bottom.append(self._status)
-        self._save_btn = Gtk.Button(label="Make permanent")
+        self._save_btn = Gtk.Button(label=_("Make permanent"))
         self._save_btn.add_css_class("suggested-action")
-        self._save_btn.set_tooltip_text(f"Save to {_short(str(conf_path()))} (backed up first)")
+        self._save_btn.set_tooltip_text(
+            _("Save to {path} (backed up first)").format(path=_short(str(conf_path())))
+        )
         self._save_btn.set_sensitive(False)
         self._save_btn.connect("clicked", self._on_save)
         bottom.append(self._save_btn)
         self.append(bottom)
 
-        if not hyprpaper_installed():
-            self._status.set_text("hyprpaper is not installed: sudo pacman -S hyprpaper")
+        self._missing_hyprpaper = not hyprpaper_installed()
+        if self._missing_hyprpaper:
+            self._status.set_text(
+                _("hyprpaper is not installed: {command}").format(
+                    command="sudo pacman -S hyprpaper"
+                )
+            )
         self._load_folder()
 
     # ------------------------------------------------------------------
@@ -162,7 +180,7 @@ class WallpapersPage(Page):
 
         images = list_images(self._folder)
         if not images:
-            empty = Gtk.Label(label="No images in this folder (jpg, png, webp, jxl, bmp).")
+            empty = Gtk.Label(label=_("No images in this folder (jpg, png, webp, jxl, bmp)."))
             empty.add_css_class("dim-label")
             empty.set_margin_top(40)
             self._grid.append(empty)
@@ -170,8 +188,10 @@ class WallpapersPage(Page):
         for path in images:
             self._grid.append(self._thumb(path, token))
         self._highlight()
-        if not self._status.get_text().startswith("hyprpaper is not"):
-            self._status.set_text(f"{len(images)} images · click one to apply it")
+        if not self._missing_hyprpaper:
+            self._status.set_text(
+                _("{count} images · click one to apply it").format(count=len(images))
+            )
 
     def _thumb(self, path: Path, token: int) -> Gtk.Widget:
         btn = Gtk.Button()
@@ -190,7 +210,7 @@ class WallpapersPage(Page):
         name.set_max_width_chars(24)
         box.append(name)
         btn.set_child(box)
-        btn.connect("clicked", lambda *_: self._apply(path))
+        btn.connect("clicked", lambda *_args: self._apply(path))
         self._thumbs[str(path)] = btn
 
         def _load() -> GdkPixbuf.Pixbuf | None:
@@ -207,7 +227,7 @@ class WallpapersPage(Page):
         return btn
 
     def _on_choose_folder(self, _btn) -> None:
-        dialog = Gtk.FileDialog(title="Wallpapers folder")
+        dialog = Gtk.FileDialog(title=_("Wallpapers folder"))
         dialog.set_initial_folder(Gio.File.new_for_path(str(self._folder)))
 
         def _done(dlg, res) -> None:
@@ -244,10 +264,10 @@ class WallpapersPage(Page):
                 btn.remove_css_class("wp-active")
         if active:
             self._current.set_text(
-                "Now: " + " · ".join(f"{m}: {Path(p).name}" for m, p in sorted(active.items()))
+                _("Now:") + " " + " · ".join(f"{m}: {Path(p).name}" for m, p in sorted(active.items()))
             )
         else:
-            self._current.set_text("hyprpaper is not reporting any wallpaper.")
+            self._current.set_text(_("hyprpaper is not reporting any wallpaper."))
 
     def _apply(self, path: Path) -> None:
         monitor = self._selected_monitor()
@@ -260,17 +280,24 @@ class WallpapersPage(Page):
         self._assign = assignments_for(path, monitor, fit, self._assign)
         self._unsaved = True
         self._save_btn.set_sensitive(True)
-        where = "all monitors" if monitor == ALL_MONITORS else monitor
-        self._status.set_text(f"✔ {path.name} on {where} · not saved yet")
+        if monitor == ALL_MONITORS:
+            text = _("{name} on all monitors · not saved yet").format(name=path.name)
+        else:
+            text = _("{name} on {monitor} · not saved yet").format(
+                name=path.name, monitor=monitor
+            )
+        self._status.set_text("✔ " + text)
         GLib.timeout_add(300, lambda: (self._highlight(), False)[1])
 
     def _on_save(self, _btn) -> None:
         try:
             backup = save_conf(self._assign)
         except OSError as exc:
-            self._status.set_text(f"✘ Could not save: {exc}")
+            self._status.set_text("✘ " + _("Could not save: {error}").format(error=exc))
             return
         self._unsaved = False
         self._save_btn.set_sensitive(False)
-        extra = f" (backup: {backup.name})" if backup else ""
-        self._status.set_text(f"✔ Saved to {_short(str(conf_path()))}{extra}")
+        text = _("Saved to {path}").format(path=_short(str(conf_path())))
+        if backup:
+            text += " " + _("(backup: {backup})").format(backup=backup.name)
+        self._status.set_text("✔ " + text)
