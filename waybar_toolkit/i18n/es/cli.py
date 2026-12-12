@@ -14,5 +14,7 @@ ES = {
         "Abrir directamente Ajustes de Hyprland (espacios, bordes, desenfoque, animaciones)",
     "Open Wallpapers (backgrounds via hyprpaper) directly":
         "Abrir directamente Fondos de pantalla (hyprpaper)",
+    "Open Startup Apps (what Hyprland starts at login) directly":
+        "Abrir directamente Apps de inicio (lo que Hyprland abre al iniciar sesión)",
     "Open Settings (language) directly": "Abrir directamente Ajustes (idioma)",
 }
