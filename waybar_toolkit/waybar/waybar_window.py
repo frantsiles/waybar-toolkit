@@ -10,9 +10,9 @@ from typing import Optional
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk, Pango  # noqa: E402
+from gi.repository import Gtk, Pango  # noqa: E402
 
+from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.waybar.config_backend import (
     ALIGN_KEYS,
     WaybarConfig,
@@ -44,20 +44,16 @@ CSS = """
 """
 
 
-class WaybarConfigPage(Gtk.Box):
+class WaybarConfigPage(Page):
     """Focused Waybar module manager: reorder, add, remove, backup, reload."""
 
     TITLE = "Waybar Manager"
     DEFAULT_SIZE = (860, 520)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        super().__init__(app)
 
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
 
         self._config: Optional[WaybarConfig] = None
 

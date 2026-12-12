@@ -13,6 +13,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.utils.background import LatestRequest, run_in_background  # noqa: E402
+from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.wallpapers.backend import (  # noqa: E402
     ALL_MONITORS,
     FIT_MODES,
@@ -53,19 +54,15 @@ def _short(path: str) -> str:
     return "~" + path[len(home):] if path.startswith(home + "/") else path
 
 
-class WallpapersPage(Gtk.Box):
+class WallpapersPage(Page):
     """Pick a wallpaper per monitor (or for all), live; save to hyprpaper.conf."""
 
     TITLE = "Wallpapers"
     DEFAULT_SIZE = (860, 680)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        super().__init__(app)
 
         self._folder = load_folder()
         self._monitors = [ALL_MONITORS, *monitor_names()]

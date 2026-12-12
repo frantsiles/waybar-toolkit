@@ -19,6 +19,7 @@ from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
 from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
 from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
 from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # noqa: E402
+from waybar_toolkit.utils.page import install_css  # noqa: E402
 from waybar_toolkit.wallpapers.wallpapers_window import WallpapersPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
 from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
@@ -114,13 +115,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._app = app
         self._current_page: Gtk.Widget | None = None
 
-        css_provider = Gtk.CssProvider()
-        css_provider.load_from_string(CSS_HUB)
-        Gtk.StyleContext.add_provider_for_display(
-            self.get_display(),
-            css_provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
+        install_css(CSS_HUB, self.get_display())
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.set_child(root)

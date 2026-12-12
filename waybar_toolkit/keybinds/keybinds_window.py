@@ -8,8 +8,7 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.keybinds.backend import (  # noqa: E402
     CATEGORIES,
@@ -19,6 +18,7 @@ from waybar_toolkit.keybinds.backend import (  # noqa: E402
     group_by_category,
     to_markdown,
 )
+from waybar_toolkit.utils.page import Page  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -70,21 +70,15 @@ _DESCRIPTION_HINT = (
 )
 
 
-class KeybindsPage(Gtk.Box):
+class KeybindsPage(Page):
     """Keybinds grouped by category, with search and Markdown export."""
 
     TITLE = "Keybinds"
     DEFAULT_SIZE = (760, 600)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
+        super().__init__(app)
 
         self._binds: list[Keybind] = []
         self._build_ui()

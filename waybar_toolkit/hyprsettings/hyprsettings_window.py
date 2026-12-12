@@ -7,8 +7,7 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from waybar_toolkit.hyprsettings.backend import (  # noqa: E402
     SECTIONS,
@@ -24,6 +23,7 @@ from waybar_toolkit.hyprsettings.backend import (  # noqa: E402
     settings_file,
 )
 from waybar_toolkit.utils.background import CoalescingWorker  # noqa: E402
+from waybar_toolkit.utils.page import Page  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -53,19 +53,15 @@ def _fmt(setting: Setting, value: float) -> str:
     return f"{value:.2f}" if setting.kind is float else str(int(round(value)))
 
 
-class HyprSettingsPage(Gtk.Box):
+class HyprSettingsPage(Page):
     """Gaps, borders, rounding, opacity, shadows, blur and animations."""
 
     TITLE = "Hyprland Settings"
     DEFAULT_SIZE = (760, 680)
+    CSS = CSS
 
     def __init__(self, app: Gtk.Application) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        super().__init__(app)
 
         self._values: dict[str, Value] = {}
         self._saved: dict[str, Value] = {}
