@@ -49,7 +49,7 @@ ES = {
     "(+{n} more windows)": "(+{n} ventanas más)",
     "Workspace {ws}": "Espacio {ws}",
     "How to group the list": "Cómo agrupar la lista",
-    "Kernel threads": "Hilos del kernel",
+    "Kernel": "Kernel",
     "Also list the kernel's own threads (kworker, ksoftirqd…)":
         "Mostrar también los hilos propios del kernel (kworker, ksoftirqd…)",
     "Signal to send to the selected process": "Señal a enviar al proceso seleccionado",
@@ -71,4 +71,7 @@ ES = {
     "PID {pid} now runs on CPUs {cpus}": "El PID {pid} ahora usa las CPUs {cpus}",
     "Other processes": "Otros procesos",
     "Services and background programs without a window": "Servicios y programas en segundo plano sin ventana",
+    "Disk": "Disco",
+    "Disk reads + writes per second. Only shown for your own processes":
+        "Lecturas + escrituras de disco por segundo. Solo se muestra en tus propios procesos",
 }

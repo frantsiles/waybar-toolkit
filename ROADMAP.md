@@ -202,18 +202,20 @@ Settings de ML4W.
 - Hilos del kernel ocultos por defecto, botón de pausa, y prioridad
   (nice) y afinidad de CPU en el panel de detalles.
 
-## Fase 11 — Recursos del sistema
+## Fase 11 — Recursos del sistema ✅
 
-> Siguiente. Ideas tomadas de Mission Center, Resources, btop y bottom.
+> Hecha (módulo **Resources**, `waybar-toolkit -r`). Ideas tomadas de
+> Mission Center, Resources, btop y bottom.
 
-- Gráficas de **disco** (`/proc/diskstats`) y **red** (`/proc/net/dev`),
-  y columnas de lectura/escritura de disco por proceso (`/proc/PID/io`).
-- **GPU**: uso y VRAM (`nvidia-smi` / `/sys/class/drm`) y procesos que la
-  usan (`/proc/PID/fdinfo`).
-- **Temperaturas** (`/sys/class/hwmon`) y **batería** (`power_supply`).
-- **Presión** (PSI, `/proc/pressure/*`): si el sistema está realmente
-  atascado esperando CPU, memoria o disco.
-- Reutilizar estos datos en el módulo de Waybar (`waybar-toolkit-stats`).
+- Página **Recursos**: procesador, memoria, discos (`/proc/diskstats`),
+  red (`/proc/net/dev`), GPU, batería y todas las temperaturas.
+- **GPU**: NVIDIA con `nvidia-smi` (uso, VRAM, temperatura, consumo y
+  VRAM por proceso con `pmon`, porque el driver propietario no expone
+  `fdinfo`); AMD/Intel por sysfs. Una NVIDIA dormida no se despierta.
+- **Presión** (PSI) en CPU, memoria y disco, con explicación.
+- Columna **Disco** por proceso en Procesos (`/proc/PID/io`).
+- El tooltip del módulo de Waybar (`waybar-toolkit-stats`) añade
+  temperaturas, GPU, disco, red y batería.
 
 ## Más adelante (backlog)
 

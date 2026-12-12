@@ -1,6 +1,16 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- **Resources** page (`-r` / `--resources`): live cards for processor (load, temperature, pressure), memory (swap, pressure), disks (read/write per physical disk with model and size, NVMe temperature, I/O pressure), network (download/upload per physical interface), each GPU (use, VRAM, temperature, power and the processes using its memory) and the battery (state, watts, time left), plus every hwmon temperature. Sampled in a background thread every 2 s.
+  - NVIDIA through `nvidia-smi` (`pmon` for per-process VRAM); AMD/Intel through sysfs. A runtime-suspended NVIDIA GPU is shown as asleep instead of being woken up.
+  - Pressure (PSI) values come with a tooltip explaining what they mean.
+- Processes: **Disk** column with each process's storage reads + writes per second (`/proc/PID/io`; your own processes only, unless running as root).
+- `waybar-toolkit-stats`: the tooltip adds CPU/disk temperature, GPU use/temperature/VRAM, disk and network rates and the battery. The bar text is unchanged.
+
+### Changed
+- Processes: the CPU-affinity checkboxes wrap onto several lines and the kernel-threads checkbox is labelled "Kernel", so the page fits narrower windows.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added

@@ -27,6 +27,7 @@ from waybar_toolkit.utils.page import install_css  # noqa: E402
 from waybar_toolkit.wallpapers.wallpapers_window import WallpapersPage  # noqa: E402
 from waybar_toolkit.monitors.monitor_window import MonitorPage  # noqa: E402
 from waybar_toolkit.processes.process_window import ProcessPage  # noqa: E402
+from waybar_toolkit.resources.resources_window import ResourcesPage  # noqa: E402
 from waybar_toolkit.waybar.waybar_window import WaybarConfigPage  # noqa: E402
 
 CSS_HUB = """
@@ -94,6 +95,7 @@ class Utility:
 UTILITIES: tuple[Utility, ...] = (
     Utility("monitors", "🖥", N_("Monitors"), N_("View, identify & arrange displays"), MonitorPage),
     Utility("processes", "📊", N_("Processes"), N_("View & manage running processes"), ProcessPage),
+    Utility("resources", "📈", N_("Resources"), N_("Disks, network, GPU, temperatures and battery"), ResourcesPage),
     Utility("waybar", "📦", N_("Waybar"), N_("Visual editor for waybar config"), WaybarConfigPage),
     Utility("defaults", "🧩", N_("Default Apps"), N_("Choose which app opens what"), DefaultAppsPage),
     Utility("keybinds", "⌨", N_("Keybinds"), N_("Search your Hyprland shortcuts"), KeybindsPage),

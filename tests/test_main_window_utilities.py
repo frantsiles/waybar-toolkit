@@ -16,6 +16,7 @@ def test_every_cli_option_maps_to_a_utility() -> None:
     assert {u.key for u in main_window.UTILITIES} == {
         "monitors",
         "processes",
+        "resources",
         "waybar",
         "defaults",
         "keybinds",

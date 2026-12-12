@@ -20,8 +20,16 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Kernel threads hidden** by default (one checkbox shows them), and a **pause** button to freeze the list while you look at it
 - **Light on resources** — Rows are updated in place instead of rebuilt; the page uses about 1–2 % of one CPU core while open
 - **Process details** — Full command line, executable path, working directory, threads, memory, open FDs, context switches
-- **Waybar stats module** — `custom/stats` showing CPU/RAM in the bar with rich tooltip
+- **Disk column** — Disk reads + writes per second for each of your processes (`/proc/PID/io`)
+- **Waybar stats module** — `custom/stats` showing CPU/RAM in the bar; the tooltip adds CPU/disk temperature, GPU use/VRAM, disk and network rates, and the battery
 - **No external dependencies** — reads directly from `/proc` (no `psutil` required)
+
+### Resources
+- **One page for the whole machine** — Live cards for processor (load, temperature), memory (swap), disks (read/write per disk, model, size, temperature), network (download/upload per interface), each GPU and the battery (charging state, watts, time left)
+- **GPU** — Use, VRAM, temperature, power and which processes use its memory: NVIDIA through `nvidia-smi`, AMD/Intel through sysfs. A laptop's NVIDIA GPU that is asleep is reported as such, not woken up (that would cost battery)
+- **Pressure (PSI)** — How much of the last 10 s programs spent waiting for CPU, memory or disk: shows when the system is really struggling, not just busy
+- **All temperatures** — Every hwmon sensor in an expandable list
+- Sampled in a background thread every 2 s; the page uses about 1 % of a CPU core
 
 ### Monitor Manager
 - **Visual layout** — See your monitors as proportional rectangles with resolution, scale, and model info
@@ -307,6 +315,10 @@ waybar-toolkit --monitors
 # Open Process Manager directly
 waybar-toolkit -p
 waybar-toolkit --processes
+
+# Open Resources (disks, network, GPU, temperatures, battery) directly
+waybar-toolkit -r
+waybar-toolkit --resources
 
 # Open Waybar Config Manager directly
 waybar-toolkit -w

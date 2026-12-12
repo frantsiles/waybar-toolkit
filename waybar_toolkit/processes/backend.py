@@ -42,6 +42,9 @@ class ProcessInfo:
     mem_rss_kb: int
     threads: int
     cmdline: str
+    # Storage read+write in bytes/s (/proc/PID/io); None when not readable
+    # (other users' processes, unless running as root)
+    io_bps: float | None = None
 
     # Internal — previous CPU jiffies for delta calculation
     _utime: int = field(default=0, repr=False)
@@ -71,6 +74,23 @@ class _ProcStaticInfo:
     name: str
     user: str
     cmdline: str
+    io_readable: bool = True  # False after /proc/PID/io was refused once
+
+
+def _read_proc_io_bytes(pid_dir: str) -> int | None:
+    """read_bytes + write_bytes from /proc/<pid>/io (None if not allowed)."""
+    text = _read_file(f"{pid_dir}/io")
+    if not text:
+        return None
+    total = 0
+    for line in text.splitlines():
+        if line.startswith(("read_bytes:", "write_bytes:")):
+            try:
+                total += int(line.split(":", 1)[1])
+            except ValueError:
+                return None
+    return total
+
 
 # ---------------------------------------------------------------------------
 # Signal definitions
@@ -194,6 +214,7 @@ class ProcessBackend:
     def __init__(self) -> None:
         # Previous snapshots for CPU% delta calculation
         self._prev_procs: dict[int, tuple[int, int]] = {}  # pid → (utime, stime)
+        self._prev_io: dict[int, int] = {}  # pid → read+write bytes
         self._static_procs: dict[int, _ProcStaticInfo] = {}
         self._prev_cpu_jiffies: list[tuple[int, ...]] = []  # per core
         self._prev_total_jiffies: tuple[int, ...] = ()
@@ -275,6 +296,19 @@ class ProcessBackend:
                         (info.mem_rss_kb / mem_total) * 100, 1
                     )
 
+                # Disk I/O rate (only processes we may inspect)
+                if static_info.io_readable:
+                    io_total = _read_proc_io_bytes(entry)
+                    if io_total is None:
+                        static_info.io_readable = False
+                    else:
+                        prev_io = self._prev_io.get(pid)
+                        if elapsed > 0 and prev_io is not None:
+                            info.io_bps = max(0.0, (io_total - prev_io) / elapsed)
+                        else:
+                            info.io_bps = 0.0
+                        self._prev_io[pid] = io_total
+
                 self._prev_procs[pid] = (info._utime, info._stime)
                 procs.append(info)
 
@@ -286,6 +320,7 @@ class ProcessBackend:
             self._static_procs = {
                 k: v for k, v in self._static_procs.items() if k in live_pids
             }
+            self._prev_io = {k: v for k, v in self._prev_io.items() if k in live_pids}
 
             return procs
         except (OSError, ValueError) as exc:

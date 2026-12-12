@@ -25,6 +25,8 @@ ES = {
     "Pick a wallpaper per monitor (hyprpaper)": "Elige un fondo por monitor (hyprpaper)",
     "Startup Apps": "Apps de inicio",
     "What Hyprland starts when you log in": "Lo que Hyprland abre al iniciar sesión",
+    "Resources": "Recursos",
+    "Disks, network, GPU, temperatures and battery": "Discos, red, GPU, temperaturas y batería",
     "Appearance": "Apariencia",
     "GTK theme, icons, cursor and fonts": "Tema GTK, iconos, cursor y fuentes",
     "Settings": "Ajustes",
