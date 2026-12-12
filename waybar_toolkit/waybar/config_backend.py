@@ -7,13 +7,12 @@ as-is. JSONC comments are stripped on write (unavoidable with JSON).
 from __future__ import annotations
 
 import json
-import os
 import shutil
-import stat
-import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from waybar_toolkit.utils.files import atomic_write
 
 WAYBAR_SEARCH_PATHS: list[Path] = [
     Path.home() / ".config/waybar/config",
@@ -89,32 +88,6 @@ def _strip_jsonc(text: str) -> str:
 
 def _parse_jsonc(text: str) -> Any:
     return json.loads(_strip_jsonc(text), strict=False)
-
-
-def _atomic_write(path: Path, data: bytes) -> None:
-    """Atomically replace ``path`` with ``data``.
-
-    Symlinks (e.g. stow-managed dotfiles) are followed so the link itself
-    survives and the real file is updated. The original file mode is kept.
-    """
-    target = Path(os.path.realpath(path))
-    try:
-        mode: int | None = stat.S_IMODE(target.stat().st_mode)
-    except FileNotFoundError:
-        mode = None
-    fd, tmp = tempfile.mkstemp(dir=target.parent, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        if mode is not None:
-            os.chmod(tmp, mode)
-        os.replace(tmp, target)
-    except Exception:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
 
 
 class WaybarConfigError(Exception):
@@ -203,7 +176,7 @@ class WaybarConfig:
         backup_path = self.backup()
         root = self._bars if self._is_multi else self._bars[0]
         text = json.dumps(root, ensure_ascii=False, indent=4) + "\n"
-        _atomic_write(self._path, text.encode("utf-8"))
+        atomic_write(self._path, text.encode("utf-8"))
         return backup_path
 
     def list_backups(self) -> list[Path]:
@@ -216,5 +189,5 @@ class WaybarConfig:
         )
 
     def restore_backup(self, backup: Path) -> None:
-        _atomic_write(self._path, backup.read_bytes())
+        atomic_write(self._path, backup.read_bytes())
         self.load()
