@@ -19,6 +19,7 @@ from waybar_toolkit.keybinds.keybinds_window import KeybindsPage  # noqa: E402
 from waybar_toolkit.system.system_window import SystemPage  # noqa: E402
 from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
 from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # noqa: E402
+from waybar_toolkit.appearance.appearance_window import AppearancePage  # noqa: E402
 from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.preferences.preferences_window import PreferencesPage  # noqa: E402
 from waybar_toolkit.startup.startup_window import StartupPage  # noqa: E402
@@ -101,6 +102,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("hyprsettings", "🎨", N_("Hyprland Settings"), N_("Gaps, borders, blur, animations — live"), HyprSettingsPage),
     Utility("wallpapers", "🖼", N_("Wallpapers"), N_("Pick a wallpaper per monitor (hyprpaper)"), WallpapersPage),
     Utility("startup", "🚀", N_("Startup Apps"), N_("What Hyprland starts when you log in"), StartupPage),
+    Utility("appearance", "🎭", N_("Appearance"), N_("GTK theme, icons, cursor and fonts"), AppearancePage),
     Utility("settings", "⚙", N_("Settings"), N_("Language and app preferences"), PreferencesPage),
 )
 

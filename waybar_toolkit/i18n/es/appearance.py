@@ -1,0 +1,35 @@
+"""Spanish: Appearance page."""
+
+ES = {
+    "Dark": "Oscuro",
+    "Light": "Claro",
+    "App default": "Lo que decida cada app",
+    "Theme": "Tema",
+    "GTK 3 theme": "Tema GTK 3",
+    "Look of GTK 3 apps (GTK 4 apps use their own, following light/dark)":
+        "Aspecto de las apps GTK 3 (las GTK 4 usan el suyo, según claro/oscuro)",
+    "Style": "Estilo",
+    "Light or dark for apps that support it": "Claro u oscuro en las apps que lo admiten",
+    "Icons": "Iconos",
+    "Icon theme": "Tema de iconos",
+    "Cursor": "Cursor",
+    "Cursor theme": "Tema del cursor",
+    "Also saved in Hyprland's config so it stays after a restart":
+        "También se guarda en la config de Hyprland para que se mantenga al reiniciar",
+    "Cursor size": "Tamaño del cursor",
+    "Fonts": "Fuentes",
+    "Interface font": "Fuente de la interfaz",
+    "Monospace font": "Fuente monoespaciada",
+    "Terminals and code": "Terminales y código",
+    "More options in nwg-look…": "Más opciones en nwg-look…",
+    "Revert": "Revertir",
+    "Go back to how it was when you opened this page": "Volver a como estaba al abrir esta página",
+    "Apply": "Aplicar",
+    "Apply now to running apps and save it": "Aplicar ya a las apps abiertas y guardarlo",
+    "Changes not applied yet": "Cambios aún sin aplicar",
+    "Applying…": "Aplicando…",
+    "Saved in: {files}": "Guardado en: {files}",
+    "(backup: {name})": "(copia: {name})",
+    "✔ Applied.": "✔ Aplicado.",
+    "✔ Back to how it was.": "✔ Restaurado como estaba.",
+}

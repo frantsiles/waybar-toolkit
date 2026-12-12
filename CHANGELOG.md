@@ -2,6 +2,7 @@
 ## [Unreleased]
 
 ### Added
+- **Appearance** page (`-A` / `--appearance`): GTK 3 theme, dark/light preference, icon theme, cursor theme and size, interface and monospace fonts. Applied live through `gsettings` and saved to `gtk-3.0`/`gtk-4.0` `settings.ini` (other keys kept), `~/.icons/default/index.theme` and the Hyprland cursor (`hyprctl setcursor` now; `hl.env` cursor variables and `hyprctl setcursor` autostart lines in `hyprland.lua` updated after a backup, or a `waybar_toolkit_appearance.lua` include when the config has none). Revert restores the values from when the page was opened; a shortcut opens nwg-look.
 - Waybar page tabs:
   - **Catalog**: about 20 ready-made modules (workspaces, window title, tray, battery, network, volume, clock, CPU, memory, disk, temperature, Bluetooth, media…) to add to any column. A module the bar already configures keeps its settings; adding it again creates `name#2`. Modules whose requirement is missing (no battery, no `pactl`…) are flagged.
   - **Style (CSS)**: edit `style.css` with a live check for CSS problems (GTK 3-only properties are not reported), jump to or create the rule for any module, save & apply (backup first, Waybar reloads), discard, or restore the previous version.
