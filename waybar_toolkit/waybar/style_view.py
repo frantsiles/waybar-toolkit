@@ -140,8 +140,12 @@ class StyleView(Gtk.Box):
         self._update_state()
         return False
 
+    def is_dirty(self) -> bool:
+        """Unsaved edits in the editor."""
+        return self._path is not None and self._text() != self._saved
+
     def _update_buttons(self) -> None:
-        dirty = self._path is not None and self._text() != self._saved
+        dirty = self.is_dirty()
         self._save_btn.set_sensitive(dirty)
         self._revert_btn.set_sensitive(dirty)
         self._undo_btn.set_sensitive(bool(self._path and sb.list_backups(self._path)))

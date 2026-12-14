@@ -39,3 +39,12 @@ def test_save_with_backup(tmp_path: Path) -> None:
     assert backup is not None and backup.read_text() == "a{}"
     assert sb.read_style(style) == "b{}"
     assert sb.list_backups(style) == [backup]
+
+
+def test_add_missing_rules_only_for_unstyled_modules() -> None:
+    css = "#custom-logo, #clock,\n#tray { padding: 0 8px; }\n/* #custom-idle in a comment doesn't count */\n"
+    new, added = sb.add_missing_rules(css, ["clock", "custom/idle", "tray", "custom/idle"])
+    assert added == ["custom/idle"]
+    assert new.startswith(css.rstrip("\n"))
+    assert "#custom-idle {\n    padding: 0 8px;\n}" in new
+    assert sb.add_missing_rules(new, ["custom/idle"]) == (new, [])

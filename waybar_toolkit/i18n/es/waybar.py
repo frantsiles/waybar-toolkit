@@ -27,4 +27,7 @@ ES = {
     ),
     "Saved — backup: {name}": "Guardado — copia de seguridad: {name}",
     "Save failed: {error}": "No se pudo guardar: {error}",
+    "style.css has unsaved edits, so no spacing was added for the new modules":
+        "style.css tiene cambios sin guardar, así que no se añadió espaciado para los módulos nuevos",
+    "added spacing for {modules} to style.css": "se añadió espaciado para {modules} en style.css",
 }
