@@ -4,7 +4,7 @@ Plan de trabajo de waybar-toolkit después de la v0.4.1. Cada fase se hace
 en su propia rama y PR; las releases agrupan varias fases y se publican
 cuando se decide (PR de versión → tag `vX.Y.Z` →
 `scripts/install-release.sh`). Las fases 1–5 salieron juntas en la
-**v0.5.0** las fases 0 y 6–9 en la **v0.6.0** la fase 10 en la **v0.7.0** y la fase 11 en la **v0.8.0**, la fase 12 en la **v0.9.0**, la fase 13 en la **v0.10.0** y la fase 14 en la **v0.11.0**; los números de versión
+**v0.5.0** las fases 0 y 6–9 en la **v0.6.0** la fase 10 en la **v0.7.0** y la fase 11 en la **v0.8.0**, la fase 12 en la **v0.9.0**, la fase 13 en la **v0.10.0**, la fase 14 en la **v0.11.0** y la fase 15 en la **v0.12.0**; los números de versión
 de cada fase eran orientativos.
 
 El orden prioriza **valor / esfuerzo** y lo que sirve en el día a día de
@@ -13,7 +13,7 @@ salen de revisar proyectos parecidos: hyprKCS, nwg-shell (nwg-displays,
 nwg-look, nwg-panel), HyprMod, Hyprland Settings de ML4W, Better Control,
 Waypaper y vsWaybar Studio.
 
-## Estado actual (v0.11.0)
+## Estado actual (v0.12.0)
 
 | Módulo | Qué hace |
 |---|---|
