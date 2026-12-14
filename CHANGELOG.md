@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
 ### Fixed
 - Waybar page: a module added from the catalog had no spacing, so it sat against the edge of its group (for example the new *Pause idle* coffee cup). On **Save**, every module added from the catalog that no rule in `style.css` targets gets a `padding: 0 8px` rule, with a backup of the file. Nothing is written if `style.css` doesn't exist, because creating it would replace Waybar's built-in style, or if the style editor has unsaved edits.
 
