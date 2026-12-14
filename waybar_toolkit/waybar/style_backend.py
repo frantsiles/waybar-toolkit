@@ -82,6 +82,21 @@ def add_rule(css: str, module: str) -> tuple[str, int]:
     return new, new.rfind("padding")
 
 
+def add_missing_rules(css: str, modules: list[str]) -> tuple[str, list[str]]:
+    """Append a padding rule for each module that no rule targets yet.
+
+    Waybar gives a module no spacing of its own, so a module added without
+    CSS sits against its neighbours. Returns the new text and the modules
+    that got a rule.
+    """
+    added = []
+    for module in modules:
+        if not has_rule(css, css_selector(module)):
+            css, _offset = add_rule(css, module)
+            added.append(module)
+    return css, added
+
+
 def reload_waybar() -> bool:
     """Ask Waybar to reload config and style (SIGUSR2); False if not running."""
     try:

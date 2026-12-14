@@ -61,6 +61,7 @@ class WaybarConfigPage(Page):
 
 
         self._config: Optional[WaybarConfig] = None
+        self._catalog_added: list[str] = []  # modules added from the catalog since the last save
 
         self._build_ui()
         self._load_config()
@@ -167,6 +168,7 @@ class WaybarConfigPage(Page):
             return
         try:
             self._config = WaybarConfig(path)
+            self._catalog_added = []
             self._path_label.set_text(str(path))
             self._update_bar_selector()
             self._rebuild_columns()
@@ -422,6 +424,7 @@ class WaybarConfigPage(Page):
             self._style.refresh_modules()
 
     def _on_catalog_added(self, name: str, align: str, created: bool) -> None:
+        self._catalog_added.append(name)
         self._rebuild_columns()
         column = _(_ALIGN_LABELS[align])
         if created:
@@ -442,11 +445,36 @@ class WaybarConfigPage(Page):
             return
         try:
             backup = self._config.save()
-            self._set_status(_("Saved — backup: {name}").format(name=backup.name))
+            styled = self._style_new_modules()
             self._on_reload_waybar(None)
+            msg = _("Saved — backup: {name}").format(name=backup.name)
+            if styled:
+                msg += " · " + styled
+            self._set_status(msg)
         except Exception as e:
             self._set_status(_("Save failed: {error}").format(error=e))
             logger.exception("Save failed")
+
+    def _style_new_modules(self) -> str:
+        """Give modules added from the catalog a padding rule in style.css.
+
+        Only when style.css exists (creating one would replace Waybar's
+        built-in style) and the style editor has no unsaved edits.
+        Returns a note for the status bar ("" if nothing was done).
+        """
+        names = [n for n in dict.fromkeys(self._catalog_added) if n in self._config.module_names()]
+        self._catalog_added = []
+        path = style_backend.style_path(self._config.path)
+        if not names or not path.exists():
+            return ""
+        if self._style.is_dirty():
+            return _("style.css has unsaved edits, so no spacing was added for the new modules")
+        css, added = style_backend.add_missing_rules(style_backend.read_style(path), names)
+        if not added:
+            return ""
+        style_backend.save_style(path, css)
+        self._style.load()
+        return _("added spacing for {modules} to style.css").format(modules=", ".join(added))
 
     # ------------------------------------------------------------------
     # Helpers
