@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
 ### Added
 - **Diagnostics** page (`-D` / `--diagnostics`): checks screens left in standby, Wi-Fi/Bluetooth blocked by rfkill, network and internet, the last suspend, graphics driver errors since boot (NVIDIA flip timeouts and Xid, AMD/Intel GPU hangs), failed system and user services, Waybar/hypridle/hyprpaper/portal/notification daemon, free disk space and a pending restart. Problems come first, with one-click fixes where a normal user can fix them (turn screens on one by one, unblock Wi-Fi/Bluetooth, clear or restart a failed user service, start a missing program through Hyprland); root-only fixes are shown as a command to copy. **Copy report** puts the results on the clipboard as text.
   - A failed user service whose program is running anyway (e.g. started both by Hyprland and by systemd) is reported as harmless, with a button to clear it.
