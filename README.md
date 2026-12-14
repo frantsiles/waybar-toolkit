@@ -65,6 +65,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Descriptions** — Shows each bind's `description` (`hl.bind(keys, dispatcher, { description = "…" })` in `hyprland.lua`, `bindd` in `.conf`); binds without one are flagged
 - **Markdown export** — Save a cheatsheet of all keybinds
 
+### Diagnostics
+- **Finds common problems** — Screens left in standby (DPMS), Wi-Fi/Bluetooth blocked (rfkill), no network or no internet, the last suspend and whether it woke up, graphics driver errors (NVIDIA flip timeouts / Xid, AMD and Intel GPU hangs), failed system and user services (and tells a harmless "started twice" apart from a real failure), Waybar/hypridle/hyprpaper/portal/notification daemon not running, low disk space and a pending restart
+- **One-click fixes** — Turn the screens on, unblock Wi-Fi or Bluetooth, clear or restart a failed user service, start a missing session program. Things that need root are shown as a command to copy
+- **Copy report** — The results as plain text, to paste in a chat or an issue
+
 ### System
 - **Pending reboot** — Warns when the running kernel was upgraded and its modules removed (new modules such as NTFS or Docker networking fail until you reboot), with a Reboot button
 - **Disks** — Every filesystem with size, usage, mount points; mount/unmount with `udisksctl`; system partitions are protected
@@ -336,6 +341,10 @@ waybar-toolkit --defaults
 # Open Keybinds directly
 waybar-toolkit -k
 waybar-toolkit --keybinds
+
+# Open Diagnostics (find and fix common problems) directly
+waybar-toolkit -D
+waybar-toolkit --diagnostics
 
 # Open System (reboot status, disks, updates, services) directly
 waybar-toolkit -s
