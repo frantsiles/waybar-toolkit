@@ -20,7 +20,7 @@ optdepends=(
   'wlr-randr: monitor management on other wlroots compositors'
   'brightnessctl: laptop backlight brightness control'
   'ddcutil: external monitor brightness/contrast via DDC/CI'
-  'waybar: status bar modules (custom/toolkit, custom/stats)'
+  'waybar: status bar modules (custom/toolkit, custom/stats, custom/idle)'
   'libpulse: pactl for Quick Controls audio (works with pipewire-pulse)'
   'power-profiles-daemon: power profile switching'
   'hyprsunset: night light'

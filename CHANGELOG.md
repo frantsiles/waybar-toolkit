@@ -1,6 +1,10 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- **`waybar-toolkit-idle`**: Waybar module to pause idle actions from the bar. It shows a coffee cup (crossed out while idle actions are on, highlighted while paused). Click toggles the pause until resumed, right click pauses for an hour (`pause N` for any length), middle click opens Idle & Lock. It uses the same `systemd-inhibit --what=idle` pause as the Idle & Lock page, so both stay in sync. The tooltip shows the end time and other programs keeping the system awake. `--signal N` refreshes the module right after a click. CSS classes `active`, `paused` and `stopped`.
+- Waybar page: **Pause idle** in the module catalog.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

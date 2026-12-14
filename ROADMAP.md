@@ -253,9 +253,16 @@ Settings de ML4W.
 - Bluetooth con `bluetoothctl`: encender/apagar, dispositivos con batería,
   conectar/desconectar/olvidar, buscar y emparejar.
 
+## Fase 15 — Módulo de Waybar para la inactividad ✅
+
+> Hecha (`waybar-toolkit-idle`, en el catálogo de módulos como *Pause idle*).
+
+- Taza de café en la barra: clic pausa hasta reanudar, clic derecho 1 hora,
+  clic central abre Inactividad y bloqueo. Misma pausa que la página
+  (`systemd-inhibit --what=idle`); se refresca al instante con `signal`.
+
 ## Más adelante (backlog)
 
-- Módulo de Waybar para pausar/reanudar la inactividad con un clic.
 - Editor de atajos (añadir, cambiar, borrar; detectar duplicados).
 - Reglas de ventana desde la vista de Apps.
 - Entrada: teclado, repetición, touchpad y ratón en vivo.

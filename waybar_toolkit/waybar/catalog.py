@@ -76,6 +76,16 @@ TEMPLATES: tuple[Template, ...] = (
         CAT_DESKTOP, {"format": "{icon}", "format-icons": {"activated": "󰅶", "deactivated": "󰾪"}},
     ),
     Template(
+        "custom/idle", N_("Pause idle"),
+        N_("Coffee-cup button: click pauses dimming, locking and suspend; right click for 1 hour"),
+        CAT_DESKTOP,
+        {"exec": "waybar-toolkit-idle", "return-type": "json", "interval": 30, "signal": 9,
+         "format": "{}", "on-click": "waybar-toolkit-idle toggle --signal 9",
+         "on-click-right": "waybar-toolkit-idle pause 60 --signal 9",
+         "on-click-middle": "waybar-toolkit -i"},
+        check=_which("waybar-toolkit-idle"), requirement=N_("needs waybar-toolkit-idle in PATH"),
+    ),
+    Template(
         "custom/toolkit", N_("Waybar Toolkit"), N_("Button that opens this toolkit"),
         CAT_DESKTOP,
         {"format": "", "tooltip-format": "Waybar Toolkit", "on-click": "waybar-toolkit"},

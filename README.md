@@ -118,6 +118,21 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - Custom Waybar module with one-click access
 - Left-click opens the utility hub, right-click opens Monitor Manager directly
 - Everything opens in one window: utilities replace the hub, and **← Back** (or Esc) returns to it; clicking Waybar again while it is open switches that window instead of opening a new one
+- **Pause idle** module (`waybar-toolkit-idle`): a coffee-cup button that shows whether dimming/locking/suspend is on. Click pauses it until you click again, right click pauses it for an hour, middle click opens Idle & Lock. It's the same pause as on the Idle & Lock page, and the tooltip says until when and who else keeps the screen awake. Add it from the Waybar page's module catalog (*Pause idle*) or by hand:
+
+```jsonc
+"custom/idle": {
+    "exec": "waybar-toolkit-idle",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 9,
+    "on-click": "waybar-toolkit-idle toggle --signal 9",
+    "on-click-right": "waybar-toolkit-idle pause 60 --signal 9",
+    "on-click-middle": "waybar-toolkit -i"
+}
+```
+
+  CSS classes: `#custom-idle.active`, `.paused`, `.stopped` (hypridle isn't running).
 
 ## Screenshots
 
