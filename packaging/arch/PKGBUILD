@@ -6,7 +6,7 @@
 # works for tagged releases and for manual test builds.
 
 pkgname=waybar-toolkit
-pkgver=0.9.0
+pkgver=0.10.0
 pkgrel=1
 pkgdesc="Wayland utility hub with Waybar integration (monitors, processes, Waybar config, default apps)"
 arch=('any')
