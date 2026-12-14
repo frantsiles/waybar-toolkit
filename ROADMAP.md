@@ -20,6 +20,7 @@ Waypaper y vsWaybar Studio.
 | Monitors | Distribución visual, identificar, brillo/contraste (DDC), perfiles, "Make permanent"; espacios de trabajo por monitor y perfiles automáticos al conectar/desconectar |
 | Processes | Vista por apps de Hyprland (mostrar/cerrar), lista/árbol/por usuario, gráficas de CPU/RAM, señales, prioridad y afinidad, columna de disco; ~1 % de CPU abierta |
 | Resources | Procesador, memoria, discos, red, GPU (VRAM por proceso), batería, temperaturas y presión (PSI) |
+| Network | Wi-Fi (conectar, contraseña, olvidar), cable, VPN y Bluetooth (emparejar, conectar, batería) |
 | Waybar | Reordenar, añadir y quitar módulos; catálogo de módulos; editor de `style.css`; guarda sin perder comentarios |
 | Default Apps | App por defecto por categoría (navegador, archivos, PDF…) vía Gio |
 | Keybinds | Atajos de Hyprland con buscador, categorías y exportar a Markdown |
@@ -242,9 +243,18 @@ Settings de ML4W.
 - Arreglos de un clic cuando no hace falta root; si no, el comando a copiar.
 - "Copiar informe" en texto plano.
 
+## Fase 14 — Red y Bluetooth ✅
+
+> Hecha (módulo **Network**, `waybar-toolkit -n`).
+
+- Wi-Fi con `nmcli`: encender/apagar, red actual, redes cercanas,
+  conectar (contraseña por stdin, nunca en la línea de comandos),
+  desconectar y olvidar. Cable y VPN/WireGuard.
+- Bluetooth con `bluetoothctl`: encender/apagar, dispositivos con batería,
+  conectar/desconectar/olvidar, buscar y emparejar.
+
 ## Más adelante (backlog)
 
-- Red y Bluetooth: redes Wi-Fi, bloqueo de radio, emparejar dispositivos.
 - Módulo de Waybar para pausar/reanudar la inactividad con un clic.
 - Editor de atajos (añadir, cambiar, borrar; detectar duplicados).
 - Reglas de ventana desde la vista de Apps.

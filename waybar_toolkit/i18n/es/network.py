@@ -1,0 +1,62 @@
+"""Spanish strings for the Network & Bluetooth page."""
+
+ES = {
+    "Network & Bluetooth": "Red y Bluetooth",
+    "Wi-Fi networks, VPN and Bluetooth devices": "Redes Wi-Fi, VPN y dispositivos Bluetooth",
+    "Open Network & Bluetooth (Wi-Fi, VPN, Bluetooth devices) directly":
+        "Abrir Red y Bluetooth (Wi-Fi, VPN, dispositivos Bluetooth) directamente",
+    "Look for networks again": "Buscar redes de nuevo",
+    "Wired": "Cable",
+    "Search for devices": "Buscar dispositivos",
+    "Put the device in pairing mode first": "Pon primero el dispositivo en modo de emparejamiento",
+    "Devices that ask for a PIN code (some keyboards, old car kits) can't be paired here: "
+    "use bluetoothctl or Blueman for those.":
+        "Los dispositivos que piden un código PIN (algunos teclados, manos libres antiguos) no se "
+        "pueden emparejar aquí: usa bluetoothctl o Blueman para esos.",
+    "NetworkManager (nmcli) isn't installed: Wi-Fi can't be managed here.":
+        "NetworkManager (nmcli) no está instalado: el Wi-Fi no se puede gestionar aquí.",
+    "No Wi-Fi adapter found.": "No se encontró ningún adaptador Wi-Fi.",
+    "Wi-Fi is off.": "El Wi-Fi está apagado.",
+    "{n} % signal": "señal {n} %",
+    "Disconnected from {name}": "Desconectado de {name}",
+    "No networks found. Press ⟳ to look again.": "No se encontraron redes. Pulsa ⟳ para buscar de nuevo.",
+    "Show {n} more": "Mostrar {n} más",
+    "Forget this network (its saved password is deleted)": "Olvidar esta red (se borra la contraseña guardada)",
+    "Forgot {name}": "Se olvidó {name}",
+    "Open network": "Red abierta",
+    "Saved": "Guardada",
+    "needs a username: connect from nm-applet or nmtui": "pide usuario: conéctate desde nm-applet o nmtui",
+    "Connect…": "Conectar…",
+    "Password": "Contraseña",
+    "Connect": "Conectar",
+    "Wi-Fi passwords have at least 8 characters.": "Las contraseñas Wi-Fi tienen al menos 8 caracteres.",
+    "No Bluetooth adapter found (or the bluetooth service isn't running).":
+        "No se encontró adaptador Bluetooth (o el servicio bluetooth no está en marcha).",
+    "Bluetooth is off.": "El Bluetooth está apagado.",
+    "No devices yet. Put a device in pairing mode and press \"Search for devices\".":
+        "Aún no hay dispositivos. Pon uno en modo de emparejamiento y pulsa \"Buscar dispositivos\".",
+    "Not connected": "Sin conectar",
+    "battery {n} %": "batería {n} %",
+    "Disconnect": "Desconectar",
+    "Disconnected {name}": "Se desconectó {name}",
+    "Connected {name}": "Se conectó {name}",
+    "Forget this device (you'll have to pair it again)": "Olvidar este dispositivo (tendrás que emparejarlo de nuevo)",
+    "Nearby": "Cerca",
+    "Pair": "Emparejar",
+    "Connected": "Conectado",
+    "Paired {name}": "Se emparejó {name}",
+    "Looking for networks…": "Buscando redes…",
+    "Cable unplugged": "Cable desconectado",
+    "Disconnected": "Desconectado",
+    "Connecting…": "Conectando…",
+    "Connecting to {name}…": "Conectando a {name}…",
+    "Connected to {name}": "Conectado a {name}",
+    "Wi-Fi on": "Wi-Fi encendido",
+    "Wi-Fi off": "Wi-Fi apagado",
+    "Bluetooth on": "Bluetooth encendido",
+    "Bluetooth off": "Bluetooth apagado",
+    "{name} connected": "{name} conectada",
+    "{name} disconnected": "{name} desconectada",
+    "Search finished": "Búsqueda terminada",
+    "Searching for Bluetooth devices (8 s)…": "Buscando dispositivos Bluetooth (8 s)…",
+}
