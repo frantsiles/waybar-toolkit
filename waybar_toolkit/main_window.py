@@ -21,6 +21,7 @@ from waybar_toolkit.quick.quick_window import QuickControlsPage  # noqa: E402
 from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # noqa: E402
 from waybar_toolkit.appearance.appearance_window import AppearancePage  # noqa: E402
 from waybar_toolkit.idle.idle_window import IdleLockPage  # noqa: E402
+from waybar_toolkit.diagnostics.diagnostics_window import DiagnosticsPage  # noqa: E402
 from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.preferences.preferences_window import PreferencesPage  # noqa: E402
 from waybar_toolkit.startup.startup_window import StartupPage  # noqa: E402
@@ -100,6 +101,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("waybar", "📦", N_("Waybar"), N_("Visual editor for waybar config"), WaybarConfigPage),
     Utility("defaults", "🧩", N_("Default Apps"), N_("Choose which app opens what"), DefaultAppsPage),
     Utility("keybinds", "⌨", N_("Keybinds"), N_("Search your Hyprland shortcuts"), KeybindsPage),
+    Utility("diagnostics", "🩺", N_("Diagnostics"), N_("Find and fix common problems"), DiagnosticsPage),
     Utility("system", "🛠", N_("System"), N_("Reboot status, disks, updates, services"), SystemPage),
     Utility("quick", "🎚", N_("Quick Controls"), N_("Audio devices, power profile, night light"), QuickControlsPage),
     Utility("hyprsettings", "🎨", N_("Hyprland Settings"), N_("Gaps, borders, blur, animations — live"), HyprSettingsPage),
@@ -194,7 +196,9 @@ class MainWindow(Gtk.ApplicationWindow):
 
         grid = Gtk.FlowBox()
         grid.set_max_children_per_line(4)
-        grid.set_min_children_per_line(2)
+        # One column minimum: two forced every page to be ~700 px wide even
+        # while the hub was hidden (the stack measures all its children).
+        grid.set_min_children_per_line(1)
         grid.set_row_spacing(12)
         grid.set_column_spacing(12)
         grid.set_selection_mode(Gtk.SelectionMode.NONE)

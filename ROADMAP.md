@@ -23,6 +23,7 @@ Waypaper y vsWaybar Studio.
 | Waybar | Reordenar, añadir y quitar módulos; catálogo de módulos; editor de `style.css`; guarda sin perder comentarios |
 | Default Apps | App por defecto por categoría (navegador, archivos, PDF…) vía Gio |
 | Keybinds | Atajos de Hyprland con buscador, categorías y exportar a Markdown |
+| Diagnostics | Pantallas apagadas, Wi-Fi/Bluetooth bloqueado, red, última suspensión, errores del driver gráfico, servicios fallidos, programas de la sesión, disco y reinicio pendiente, con arreglos de un clic |
 | System | Reinicio pendiente, discos y montaje al arrancar, actualizaciones, servicios |
 | Quick Controls | Salida/entrada de audio, perfil de energía, luz nocturna |
 | Hyprland Settings | Gaps, bordes, opacidad, sombras, blur y animaciones en vivo; guardar o descartar |
@@ -229,9 +230,28 @@ Settings de ML4W.
 - **Pausa** temporal con `systemd-inhibit --what=idle` (hypridle la respeta).
 - Muestra qué hace logind al **cerrar la tapa** (solo lectura, requiere root).
 
+## Fase 13 — Diagnóstico ✅
+
+> Hecha (módulo **Diagnostics**, `waybar-toolkit -D`). Nace de los problemas
+> reales tras suspender con NVIDIA (pantalla interna en negro, Wi-Fi bloqueado).
+
+- Revisa pantallas en reposo (DPMS), radios (rfkill), red, última
+  suspensión, errores del driver gráfico, servicios fallidos (y distingue
+  un "se inició dos veces" inofensivo), programas de la sesión, disco y
+  reinicio pendiente.
+- Arreglos de un clic cuando no hace falta root; si no, el comando a copiar.
+- "Copiar informe" en texto plano.
+
 ## Más adelante (backlog)
 
-- (vacío — todas las ideas del backlog original están hechas)
+- Red y Bluetooth: redes Wi-Fi, bloqueo de radio, emparejar dispositivos.
+- Módulo de Waybar para pausar/reanudar la inactividad con un clic.
+- Editor de atajos (añadir, cambiar, borrar; detectar duplicados).
+- Reglas de ventana desde la vista de Apps.
+- Entrada: teclado, repetición, touchpad y ratón en vivo.
+- Copias de seguridad: listar, comparar, restaurar y limpiar los `.bak-*`.
+- Notificaciones, historial del portapapeles, paleta de comandos en el hub.
+- Editar lo que hace la tapa (logind) con pkexec.
 
 ## Cómo se trabaja cada fase
 

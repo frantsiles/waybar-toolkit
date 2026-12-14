@@ -17,6 +17,7 @@ import subprocess
 from dataclasses import dataclass, field
 
 from waybar_toolkit.processes.backend import ProcessInfo
+from waybar_toolkit.utils.hyprctl import dispatch
 
 KTHREADD_PID = 2
 
@@ -109,20 +110,7 @@ def group_by_app(procs: list[ProcessInfo], clients: list[dict]) -> list[AppGroup
 # ----------------------------------------------------------------------
 
 
-def _dispatch(lua: str, classic: list[str]) -> str | None:
-    """Run a dispatcher; None on success, else the error text."""
-    try:
-        out = subprocess.run(["hyprctl", "dispatch", lua], capture_output=True, text=True, timeout=3)
-        text = (out.stdout + out.stderr).strip()
-        if out.returncode == 0 and text.startswith("ok"):
-            return None
-        if "warning" in text and "not found" in text:
-            return text.splitlines()[0]
-        out = subprocess.run(["hyprctl", "dispatch", *classic], capture_output=True, text=True, timeout=3)
-        text = (out.stdout + out.stderr).strip()
-        return None if out.returncode == 0 and text.startswith("ok") else (text or "hyprctl failed")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return str(exc)
+_dispatch = dispatch  # kept for callers/tests using the old name
 
 
 def focus_window(address: str) -> str | None:
