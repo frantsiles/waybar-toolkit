@@ -28,6 +28,7 @@ Waypaper y vsWaybar Studio.
 | Hyprland Settings | Gaps, bordes, opacidad, sombras, blur y animaciones en vivo; guardar o descartar |
 | Wallpapers | Miniaturas, fondo por monitor con hyprpaper, hacer permanente |
 | Startup Apps | Lo que Hyprland arranca al iniciar sesión: activar/desactivar, añadir, iniciar/detener ahora |
+| Idle & Lock | Tiempos de atenuar, bloquear, apagar pantallas y suspender (hypridle), pausa temporal, qué hace la tapa |
 | Appearance | Tema GTK, claro/oscuro, iconos, cursor y fuentes, en vivo y guardado |
 | Settings | Idioma de la interfaz (inglés/español) |
 | Infraestructura | Una sola ventana con navegación, clase base `Page`, i18n, CI (ruff + pytest 3.10/3.13 + paquete Arch), releases con `.pkg.tar.zst` |
@@ -217,6 +218,16 @@ Settings de ML4W.
 - Columna **Disco** por proceso en Procesos (`/proc/PID/io`).
 - El tooltip del módulo de Waybar (`waybar-toolkit-stats`) añade
   temperaturas, GPU, disco, red y batería.
+
+## Fase 12 — Inactividad y bloqueo ✅
+
+> Hecha (módulo **Idle & Lock**, `waybar-toolkit -i`).
+
+- Tiempos de **atenuar** (y brillo), **bloquear**, **apagar pantallas** y
+  **suspender** (solo con batería opcional) en `hypridle.conf`, editando
+  solo esas líneas y reiniciando hypridle; bloquear antes de suspender.
+- **Pausa** temporal con `systemd-inhibit --what=idle` (hypridle la respeta).
+- Muestra qué hace logind al **cerrar la tapa** (solo lectura, requiere root).
 
 ## Más adelante (backlog)
 

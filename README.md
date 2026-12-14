@@ -96,6 +96,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Icons, cursor and fonts** — Icon theme, cursor theme and size, interface and monospace fonts
 - **Applied live and saved** — Writes `gsettings` (running apps update through xdg-desktop-portal-gtk), `gtk-3.0`/`gtk-4.0` `settings.ini` (other keys kept), `~/.icons/default/index.theme`, and sets the Hyprland cursor now and in `hyprland.lua` (existing `hl.env` / `hyprctl setcursor` lines are updated after a backup). **Revert** goes back to how it was; a shortcut opens `nwg-look` for more options
 
+### Idle & Lock
+- **Idle timeouts** — Turn on/off and set the minutes for dimming the screen (and how dim), locking the session, turning the screens off and suspending (optionally only on battery), plus *lock before suspending*. Saved in `~/.config/hypr/hypridle.conf` after a backup; only those lines change (your own commands and comments are kept, a turned-off step stays in the file as `#~ ` lines) and hypridle is restarted
+- **Pause** — Stop dimming/locking/suspending for 30 min, 1 h, 2 h or until you resume (a `systemd-inhibit --what=idle` lock that hypridle honours; the config isn't touched)
+- **Lid** — Shows what systemd-logind does when the lid closes on battery, plugged in and with an external screen (read-only: changing it needs root)
+
 ### Settings & language
 - **English or Spanish** — The interface is available in English and Spanish. Pick a language in **Settings** (⚙ in the hub) or leave it on *Automatic* to follow the system locale (`LANG`); it switches immediately and is saved in `~/.config/waybar-toolkit/settings.json`
 
@@ -355,6 +360,10 @@ waybar-toolkit --startup
 # Open Appearance (GTK theme, icons, cursor, fonts) directly
 waybar-toolkit -A
 waybar-toolkit --appearance
+
+# Open Idle & Lock (dim, lock, screen off, suspend times) directly
+waybar-toolkit -i
+waybar-toolkit --idle
 
 # Open Settings (interface language) directly
 waybar-toolkit -S

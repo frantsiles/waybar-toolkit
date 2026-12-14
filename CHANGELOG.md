@@ -1,6 +1,11 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- **Idle & Lock** page (`-i` / `--idle`): turn on/off and set the minutes for dimming the screen (with its brightness), locking, turning the screens off and suspending (optionally only on battery), and whether to lock before suspending. Edits `~/.config/hypr/hypridle.conf` in place after a backup — only the timeout, brightness and battery-condition lines change, a turned-off step is kept commented out as `#~ ` so it can come back — then restarts hypridle. Warns about an odd order (locking before dimming, suspending without locking).
+  - **Pause** idle actions for 30 min, 1 h, 2 h or until resumed, through a `systemd-inhibit --what=idle` lock (the config isn't changed and the pause ends by itself).
+  - Shows what closing the lid does (systemd-logind: on battery, plugged in, with an external screen), read-only.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added

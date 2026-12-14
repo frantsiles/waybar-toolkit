@@ -118,6 +118,14 @@ class WaybarToolkitApp(Gtk.Application):
             None,
         )
         self.add_main_option(
+            "idle",
+            ord("i"),
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            _("Open Idle & Lock (dim, lock, screen off, suspend times) directly"),
+            None,
+        )
+        self.add_main_option(
             "appearance",
             ord("A"),
             GLib.OptionFlags.NONE,
@@ -138,7 +146,7 @@ class WaybarToolkitApp(Gtk.Application):
         options = command_line.get_options_dict()
         self._start = None
         # Option name == utility key in MainWindow.UTILITIES
-        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings", "wallpapers", "startup", "resources", "appearance", "settings"):
+        for key in ("monitors", "processes", "waybar", "defaults", "keybinds", "system", "quick", "hyprsettings", "wallpapers", "startup", "resources", "idle", "appearance", "settings"):
             if options.contains(key):
                 self._start = key
                 break
