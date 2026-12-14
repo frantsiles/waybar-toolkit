@@ -1,6 +1,13 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- **Network & Bluetooth** page (`-n` / `--network`), through `nmcli` and `bluetoothctl`:
+  - Wi-Fi on/off; the current network with IP, signal and speed; nearby networks merged per name and sorted (connected, saved, signal), with connect / disconnect / forget. A new secured network asks for its password inline; it reaches NetworkManager through `passwd-file /dev/stdin` (never on a command line) and a profile that fails to connect is removed. Enterprise (802.1X) networks point to nm-applet/nmtui.
+  - Ethernet state and address; saved VPN and WireGuard connections with an on/off switch.
+  - Bluetooth on/off (unblocks rfkill first); paired devices with icon, connection and battery; connect, disconnect, forget; an 8-second search for nearby devices and one-click pairing (pair, trust, connect).
+  - Refreshes every 10 s (not while a password is being typed).
+
 ## [0.10.0] - 2026-12-14
 
 ### Added

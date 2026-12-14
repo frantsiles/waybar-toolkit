@@ -22,6 +22,7 @@ from waybar_toolkit.hyprsettings.hyprsettings_window import HyprSettingsPage  # 
 from waybar_toolkit.appearance.appearance_window import AppearancePage  # noqa: E402
 from waybar_toolkit.idle.idle_window import IdleLockPage  # noqa: E402
 from waybar_toolkit.diagnostics.diagnostics_window import DiagnosticsPage  # noqa: E402
+from waybar_toolkit.network.network_window import NetworkPage  # noqa: E402
 from waybar_toolkit.i18n import N_, _  # noqa: E402
 from waybar_toolkit.preferences.preferences_window import PreferencesPage  # noqa: E402
 from waybar_toolkit.startup.startup_window import StartupPage  # noqa: E402
@@ -98,6 +99,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("monitors", "🖥", N_("Monitors"), N_("View, identify & arrange displays"), MonitorPage),
     Utility("processes", "📊", N_("Processes"), N_("View & manage running processes"), ProcessPage),
     Utility("resources", "📈", N_("Resources"), N_("Disks, network, GPU, temperatures and battery"), ResourcesPage),
+    Utility("network", "📶", N_("Network & Bluetooth"), N_("Wi-Fi networks, VPN and Bluetooth devices"), NetworkPage),
     Utility("waybar", "📦", N_("Waybar"), N_("Visual editor for waybar config"), WaybarConfigPage),
     Utility("defaults", "🧩", N_("Default Apps"), N_("Choose which app opens what"), DefaultAppsPage),
     Utility("keybinds", "⌨", N_("Keybinds"), N_("Search your Hyprland shortcuts"), KeybindsPage),

@@ -46,6 +46,11 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 - **Workspaces per monitor** — Bind workspaces 1–10 to monitors (`hl.workspace_rule`, saved in `waybar_toolkit_workspaces.lua`); existing workspaces move right away
 - **Automatic profiles** — Like kanshi: mark profiles as automatic and Hyprland applies the one whose monitors are exactly the connected ones whenever a display is plugged in or out (`monitor.added` / `monitor.removed` handlers in `waybar_toolkit_autoprofiles.lua`; Lua configs, Hyprland ≥ 0.55)
 
+### Network & Bluetooth
+- **Wi-Fi** — Turn it on/off, see the current network (IP, signal, speed), list nearby networks (merged per name, strongest first, saved ones marked), connect, disconnect and forget. The password of a new network is typed in the page and handed to NetworkManager through stdin, never on a command line
+- **Wired and VPN** — Ethernet state and address; switch saved VPN / WireGuard connections on and off
+- **Bluetooth** — Turn it on/off (unblocking rfkill), paired devices with their type, connection and battery level; connect, disconnect, forget; search for nearby devices and pair them (pair + trust + connect). Devices that need a PIN must be paired with bluetoothctl or Blueman
+
 ### Waybar Config Manager
 - **Modules** — Reorder, move between left/center/right, add and remove modules of each bar
 - **Catalog** — Ready-made modules (battery, network, volume, clock, CPU, workspaces…) to add with one click; modules your bar already configures keep their settings, and missing requirements are flagged
@@ -329,6 +334,10 @@ waybar-toolkit --processes
 # Open Resources (disks, network, GPU, temperatures, battery) directly
 waybar-toolkit -r
 waybar-toolkit --resources
+
+# Open Network & Bluetooth (Wi-Fi, VPN, Bluetooth devices) directly
+waybar-toolkit -n
+waybar-toolkit --network
 
 # Open Waybar Config Manager directly
 waybar-toolkit -w
