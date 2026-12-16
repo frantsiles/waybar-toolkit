@@ -4,13 +4,20 @@ from pathlib import Path
 
 import pytest
 
+from waybar_toolkit.wallpapers import backend
 from waybar_toolkit.wallpapers.backend import (
     ALL_MONITORS,
+    AWWW,
+    HYPRPAPER,
     Assignment,
     WallpaperError,
     assignments_for,
+    awww_args,
+    choose_engine,
+    fit_modes,
     list_images,
     load_folder,
+    parse_awww_query,
     parse_conf,
     parse_listactive,
     render_conf,
@@ -119,3 +126,66 @@ def test_folder_preference(tmp_path: Path) -> None:
     assert load_folder(prefs) == folder
     prefs.write_text("{broken", encoding="utf-8")
     assert load_folder(prefs).is_absolute()
+
+
+def test_parse_awww_query() -> None:
+    text = (
+        ": eDP-1: 1920x1080, scale: 1, currently displaying: image: /w/a: b, c.png\n"
+        ": HDMI-A-1: 1920x1080, scale: 1, currently displaying: color: 000000\n"
+        "extra: DP-1: 2560x1440, scale: 1.5, currently displaying: image: /w/x.jpg\n"
+    )
+    assert parse_awww_query(text) == {"eDP-1": "/w/a: b, c.png", "DP-1": "/w/x.jpg"}
+    assert parse_awww_query("") == {}
+
+
+def test_awww_args(tmp_path: Path) -> None:
+    img = tmp_path / "a,b.png"  # commas are fine here, unlike in hyprpaper
+    img.write_bytes(b"x")
+    assert awww_args(img) == ["img", "--resize", "crop", "--", str(img)]
+    assert awww_args(img, "eDP-1", "contain") == [
+        "img", "--resize", "fit", "--outputs", "eDP-1", "--", str(img)
+    ]
+    with pytest.raises(ValueError):
+        awww_args(img, fit="tile")
+    with pytest.raises(ValueError):
+        awww_args(img, monitor="a,b")
+    with pytest.raises(WallpaperError):
+        awww_args(tmp_path / "missing.png")
+    assert "tile" not in fit_modes(AWWW) and "tile" in fit_modes(HYPRPAPER)
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        ({"awww_running": True, "hyprpaper_running": True}, AWWW),
+        ({"hyprpaper_running": True, "awww_set_up": True}, HYPRPAPER),
+        ({"awww_set_up": True, "hyprpaper_installed": True}, AWWW),
+        ({"awww_installed": True, "hyprpaper_installed": True}, HYPRPAPER),
+        ({"awww_installed": True}, AWWW),
+        ({}, HYPRPAPER),
+    ],
+)
+def test_choose_engine(state: dict[str, bool], expected: str) -> None:
+    flags = dict.fromkeys(
+        ("awww_running", "hyprpaper_running", "awww_set_up", "awww_installed",
+         "hyprpaper_installed"), False
+    )
+    assert choose_engine(**{**flags, **state}) == expected
+
+
+def test_set_wallpaper_with_awww_never_touches_hyprpaper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    img = tmp_path / "w.png"
+    img.write_bytes(b"x")
+    calls: list[tuple[str, ...]] = []
+
+    def awww(*args: str) -> str:
+        calls.append(args)
+        return ""
+
+    monkeypatch.setattr(backend, "_running", lambda process: process == "awww-daemon")
+    monkeypatch.setattr(backend, "_awww", awww)
+    monkeypatch.setattr(backend, "_hyprctl", lambda *_args: pytest.fail("hyprpaper used"))
+    backend.set_wallpaper(img, "eDP-1", "cover", AWWW)
+    assert calls == [("img", "--resize", "crop", "--outputs", "eDP-1", "--", str(img))]

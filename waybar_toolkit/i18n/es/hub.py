@@ -22,7 +22,7 @@ ES = {
     "Hyprland Settings": "Ajustes de Hyprland",
     "Gaps, borders, blur, animations — live": "Espacios, bordes, desenfoque, animaciones — en vivo",
     "Wallpapers": "Fondos de pantalla",
-    "Pick a wallpaper per monitor (hyprpaper)": "Elige un fondo por monitor (hyprpaper)",
+    "Pick a wallpaper per monitor (hyprpaper or awww)": "Elige un fondo por monitor (hyprpaper o awww)",
     "Startup Apps": "Apps de inicio",
     "What Hyprland starts when you log in": "Lo que Hyprland abre al iniciar sesión",
     "Resources": "Recursos",

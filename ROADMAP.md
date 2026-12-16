@@ -28,7 +28,7 @@ Waypaper y vsWaybar Studio.
 | System | Reinicio pendiente, discos y montaje al arrancar, actualizaciones, servicios |
 | Quick Controls | Salida/entrada de audio, perfil de energía, luz nocturna |
 | Hyprland Settings | Gaps, bordes, opacidad, sombras, blur y animaciones en vivo; guardar o descartar |
-| Wallpapers | Miniaturas, fondo por monitor con hyprpaper, hacer permanente |
+| Wallpapers | Miniaturas, fondo por monitor con hyprpaper o awww, hacer permanente |
 | Startup Apps | Lo que Hyprland arranca al iniciar sesión: activar/desactivar, añadir, iniciar/detener ahora |
 | Idle & Lock | Tiempos de atenuar, bloquear, apagar pantallas y suspender (hypridle), pausa temporal, qué hace la tapa |
 | Appearance | Tema GTK, claro/oscuro, iconos, cursor y fuentes, en vivo y guardado |
@@ -146,8 +146,8 @@ Settings de ML4W.
 
 ## Fase 5 — v0.9.0: Fondos de pantalla ✅
 
-> Hecha (módulo **Wallpapers**, `waybar-toolkit -B`). Solo hyprpaper;
-> swww/awww quedan para el backlog.
+> Hecha (módulo **Wallpapers**, `waybar-toolkit -B`). Primero solo
+> con hyprpaper; el soporte de awww se añadió después.
 
 - Elegir carpeta, ver miniaturas y aplicar con `hyprpaper` (instalado);
   soporte opcional para swww/awww.

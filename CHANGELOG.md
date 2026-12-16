@@ -1,6 +1,13 @@
 # Changelog
 ## [Unreleased]
 
+### Added
+- Wallpapers: **awww** support. The page uses whichever of hyprpaper and awww is running (or was last set up), applies with `awww img` per monitor or on all of them, and leaves saving to awww, which restores the last wallpaper by itself.
+
+### Fixed
+- Wallpapers: picking an image while awww was drawing the background started hyprpaper on top of it.
+- Diagnostics: hyprpaper was reported as not running, with a button to start it, when another program (awww, swww, swaybg, wpaperd, mpvpaper) draws the wallpaper.
+
 ## [0.12.1] - 2026-12-14
 
 ### Fixed

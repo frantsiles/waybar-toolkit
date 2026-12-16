@@ -1,4 +1,4 @@
-"""Wallpapers page — thumbnails of a folder, applied live with hyprpaper."""
+"""Wallpapers page — thumbnails of a folder, applied live with hyprpaper or awww."""
 
 from __future__ import annotations
 
@@ -17,11 +17,13 @@ from waybar_toolkit.utils.background import LatestRequest, run_in_background  # 
 from waybar_toolkit.utils.page import Page  # noqa: E402
 from waybar_toolkit.wallpapers.backend import (  # noqa: E402
     ALL_MONITORS,
-    FIT_MODES,
+    AWWW,
     WallpaperError,
     active_wallpapers,
     assignments_for,
     conf_path,
+    current_engine,
+    fit_modes,
     hyprpaper_installed,
     list_images,
     load_folder,
@@ -36,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 THUMB_W, THUMB_H = 200, 120
 
-# Names shown for hyprpaper's fit modes; the backend always gets the value.
+# Names shown for the fit modes; the backend always gets the value.
 FIT_LABELS = {
     "cover": N_("Cover"),
     "contain": N_("Contain"),
@@ -64,7 +66,11 @@ def _short(path: str) -> str:
 
 
 class WallpapersPage(Page):
-    """Pick a wallpaper per monitor (or for all), live; save to hyprpaper.conf."""
+    """Pick a wallpaper per monitor (or for all), live.
+
+    With hyprpaper the choice is saved to hyprpaper.conf on request; awww
+    remembers it by itself, so there is no save button.
+    """
 
     TITLE = N_("Wallpapers")
     DEFAULT_SIZE = (860, 680)
@@ -73,6 +79,8 @@ class WallpapersPage(Page):
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(app)
 
+        self._engine = current_engine()
+        self._fits = fit_modes(self._engine)
         self._folder = load_folder()
         self._monitors = [ALL_MONITORS, *monitor_names()]
         try:
@@ -111,7 +119,7 @@ class WallpapersPage(Page):
 
         bar.append(Gtk.Label(label=_("Fit:")))
         self._fit_dd = Gtk.DropDown.new_from_strings(
-            [_(FIT_LABELS.get(mode, mode)) for mode in FIT_MODES]
+            [_(FIT_LABELS.get(mode, mode)) for mode in self._fits]
         )
         bar.append(self._fit_dd)
         self.append(bar)
@@ -156,10 +164,11 @@ class WallpapersPage(Page):
         )
         self._save_btn.set_sensitive(False)
         self._save_btn.connect("clicked", self._on_save)
+        self._save_btn.set_visible(self._engine != AWWW)
         bottom.append(self._save_btn)
         self.append(bottom)
 
-        self._missing_hyprpaper = not hyprpaper_installed()
+        self._missing_hyprpaper = self._engine != AWWW and not hyprpaper_installed()
         if self._missing_hyprpaper:
             self._status.set_text(
                 _("hyprpaper is not installed: {command}").format(
@@ -254,7 +263,7 @@ class WallpapersPage(Page):
         return self._monitors[self._monitor_dd.get_selected()]
 
     def _highlight(self) -> None:
-        active = active_wallpapers()
+        active = active_wallpapers(self._engine)
         monitor = self._selected_monitor()
         shown = set(active.values()) if monitor == ALL_MONITORS else {active.get(monitor, "")}
         for key, btn in self._thumbs.items():
@@ -267,15 +276,42 @@ class WallpapersPage(Page):
                 _("Now:") + " " + " · ".join(f"{m}: {Path(p).name}" for m, p in sorted(active.items()))
             )
         else:
-            self._current.set_text(_("hyprpaper is not reporting any wallpaper."))
+            self._current.set_text(
+                _("{engine} is not reporting any wallpaper.").format(engine=self._engine)
+            )
 
     def _apply(self, path: Path) -> None:
         monitor = self._selected_monitor()
-        fit = FIT_MODES[self._fit_dd.get_selected()]
-        try:
-            set_wallpaper(path, monitor, fit)
-        except (WallpaperError, ValueError) as exc:
-            self._status.set_text(f"✘ {exc}")
+        fit = self._fits[self._fit_dd.get_selected()]
+
+        def _work() -> str | None:
+            try:
+                set_wallpaper(path, monitor, fit, self._engine)
+            except (WallpaperError, ValueError) as exc:
+                return str(exc)
+            return None
+
+        # awww returns once the image is decoded: keep the window responsive,
+        # and take one click at a time so the last one wins.
+        self._grid.set_sensitive(False)
+        run_in_background(
+            _work, lambda error: self._applied(path, monitor, fit, error), GLib.idle_add
+        )
+
+    def _applied(self, path: Path, monitor: str, fit: str, error: str | None) -> None:
+        self._grid.set_sensitive(True)
+        if error is not None:
+            self._status.set_text(f"✘ {error}")
+            return
+        GLib.timeout_add(300, lambda: (self._highlight(), False)[1])
+        if self._engine == AWWW:
+            if monitor == ALL_MONITORS:
+                text = _("{name} on all monitors · awww remembers it").format(name=path.name)
+            else:
+                text = _("{name} on {monitor} · awww remembers it").format(
+                    name=path.name, monitor=monitor
+                )
+            self._status.set_text("✔ " + text)
             return
         self._assign = assignments_for(path, monitor, fit, self._assign)
         self._unsaved = True
@@ -287,7 +323,6 @@ class WallpapersPage(Page):
                 name=path.name, monitor=monitor
             )
         self._status.set_text("✔ " + text)
-        GLib.timeout_add(300, lambda: (self._highlight(), False)[1])
 
     def _on_save(self, _btn) -> None:
         try:

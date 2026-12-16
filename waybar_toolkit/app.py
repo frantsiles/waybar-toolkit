@@ -98,7 +98,7 @@ class WaybarToolkitApp(Gtk.Application):
             ord("B"),
             GLib.OptionFlags.NONE,
             GLib.OptionArg.NONE,
-            _("Open Wallpapers (backgrounds via hyprpaper) directly"),
+            _("Open Wallpapers (backgrounds via hyprpaper or awww) directly"),
             None,
         )
         self.add_main_option(
