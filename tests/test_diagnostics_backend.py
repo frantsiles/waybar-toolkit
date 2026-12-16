@@ -89,6 +89,22 @@ def test_session(tmp_path: Path) -> None:
     assert "Waybar" in ok.title
 
 
+def test_session_other_wallpaper_program(tmp_path: Path) -> None:
+    (tmp_path / "hypr").mkdir()
+    (tmp_path / "hypr/hyprpaper.conf").write_text("", encoding="utf-8")
+
+    def wallpaper(running: set[str], set_up: bool = False) -> list[str]:
+        found = d.session_findings(running, tmp_path, "mako", set_up)
+        starts = [fix.arg for f in found for fix in f.fixes]
+        return [arg for arg in starts if arg in ("hyprpaper", "awww-daemon")]
+
+    assert wallpaper(set()) == ["hyprpaper"]
+    assert wallpaper({"awww-daemon"}) == []
+    assert wallpaper({"swaybg"}) == []
+    assert wallpaper({"hyprpaper"}, set_up=True) == []
+    assert wallpaper(set(), set_up=True) == ["awww-daemon"]
+
+
 def test_disk() -> None:
     gib = 1024**3
     assert d.disk_findings([("/", 100 * gib, 50 * gib)])[0].level == d.OK

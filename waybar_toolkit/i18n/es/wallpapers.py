@@ -1,4 +1,4 @@
-"""Spanish: Wallpapers page and hyprpaper messages."""
+"""Spanish: Wallpapers page, hyprpaper and awww messages."""
 
 ES = {
     "Wallpapers": "Fondos de pantalla",
@@ -11,6 +11,8 @@ ES = {
     "hyprpaper is not installed": "hyprpaper no está instalado",
     "hyprpaper was not running; it was started — try again":
         "hyprpaper no se estaba ejecutando; ya se inició — inténtalo de nuevo",
+    "awww is not installed": "awww no está instalado",
+    "awww-daemon did not start": "awww-daemon no arrancó",
     # Fit modes (hyprpaper values stay in English)
     "Cover": "Cubrir",
     "Contain": "Contener",
@@ -30,9 +32,12 @@ ES = {
     "{count} images · click one to apply it": "{count} imágenes · haz clic en una para aplicarla",
     "Wallpapers folder": "Carpeta de fondos de pantalla",
     "Now:": "Ahora:",
-    "hyprpaper is not reporting any wallpaper.": "hyprpaper no reporta ningún fondo de pantalla.",
+    "{engine} is not reporting any wallpaper.": "{engine} no reporta ningún fondo de pantalla.",
     "{name} on all monitors · not saved yet": "{name} en todos los monitores · aún sin guardar",
     "{name} on {monitor} · not saved yet": "{name} en {monitor} · aún sin guardar",
+    "{name} on all monitors · awww remembers it":
+        "{name} en todos los monitores · awww lo recuerda",
+    "{name} on {monitor} · awww remembers it": "{name} en {monitor} · awww lo recuerda",
     "Could not save: {error}": "No se pudo guardar: {error}",
     "Saved to {path}": "Guardado en {path}",
     "(backup: {backup})": "(respaldo: {backup})",

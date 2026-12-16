@@ -12,8 +12,8 @@ ES = {
         "Abrir directamente Controles rápidos (audio, perfil de energía, luz nocturna)",
     "Open Hyprland Settings (gaps, borders, blur, animations) directly":
         "Abrir directamente Ajustes de Hyprland (espacios, bordes, desenfoque, animaciones)",
-    "Open Wallpapers (backgrounds via hyprpaper) directly":
-        "Abrir directamente Fondos de pantalla (hyprpaper)",
+    "Open Wallpapers (backgrounds via hyprpaper or awww) directly":
+        "Abrir directamente Fondos de pantalla (hyprpaper o awww)",
     "Open Startup Apps (what Hyprland starts at login) directly":
         "Abrir directamente Apps de inicio (lo que Hyprland abre al iniciar sesión)",
     "Open Resources (disks, network, GPU, temperatures, battery) directly":

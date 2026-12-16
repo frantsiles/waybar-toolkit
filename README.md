@@ -93,8 +93,9 @@ Built with **Python + GTK4**. Manage your monitors, identify displays, swap posi
 
 ### Wallpapers
 - **Thumbnails** — Browse a folder (default `~/Pictures/Wallpapers`, remembered) as a grid of thumbnails
-- **Live, per monitor** — Click to apply on all monitors or just one, with fit mode (cover, contain, tile, fill), through `hyprctl hyprpaper wallpaper`
-- **Make permanent** — Rewrites the `wallpaper { … }` blocks of `hyprpaper.conf` (backed up first), keeping its other settings
+- **Live, per monitor** — Click to apply on all monitors or just one, with fit mode (cover, contain, tile, fill), through `hyprctl hyprpaper wallpaper` or `awww img`
+- **hyprpaper or awww** — Uses whichever is running, so one never covers the other. With [awww](https://codeberg.org/LGFae/awww) changes are animated (set the transition with its `AWWW_TRANSITION*` variables), there is no *tile* mode, and nothing needs saving: `awww-daemon` restores the last wallpaper when it starts, so just keep it in Startup Apps
+- **Make permanent** (hyprpaper) — Rewrites the `wallpaper { … }` blocks of `hyprpaper.conf` (backed up first), keeping its other settings
 
 ### Startup Apps
 - **What starts at login** — Lists the programs in Hyprland's autostart (`hl.on("hyprland.start", …)` in `hyprland.lua`, or `exec-once =` in `hyprland.conf`) with whether each one is running now
@@ -382,7 +383,7 @@ waybar-toolkit --quick
 waybar-toolkit -H
 waybar-toolkit --hyprsettings
 
-# Open Wallpapers (hyprpaper) directly
+# Open Wallpapers (hyprpaper or awww) directly
 waybar-toolkit -B
 waybar-toolkit --wallpapers
 

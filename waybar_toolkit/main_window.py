@@ -107,7 +107,7 @@ UTILITIES: tuple[Utility, ...] = (
     Utility("system", "🛠", N_("System"), N_("Reboot status, disks, updates, services"), SystemPage),
     Utility("quick", "🎚", N_("Quick Controls"), N_("Audio devices, power profile, night light"), QuickControlsPage),
     Utility("hyprsettings", "🎨", N_("Hyprland Settings"), N_("Gaps, borders, blur, animations — live"), HyprSettingsPage),
-    Utility("wallpapers", "🖼", N_("Wallpapers"), N_("Pick a wallpaper per monitor (hyprpaper)"), WallpapersPage),
+    Utility("wallpapers", "🖼", N_("Wallpapers"), N_("Pick a wallpaper per monitor (hyprpaper or awww)"), WallpapersPage),
     Utility("startup", "🚀", N_("Startup Apps"), N_("What Hyprland starts when you log in"), StartupPage),
     Utility("idle", "🌙", N_("Idle & Lock"), N_("When the screen dims, locks and suspends"), IdleLockPage),
     Utility("appearance", "🎭", N_("Appearance"), N_("GTK theme, icons, cursor and fonts"), AppearancePage),

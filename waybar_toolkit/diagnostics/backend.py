@@ -374,10 +374,36 @@ SESSION_PROGRAMS = (
 )
 
 
-def session_findings(running: set[str], config_home: Path, notifications_owner: str | None) -> list[Finding]:
+# Other programs that draw the wallpaper: with one of these, hyprpaper must
+# not be reported as missing (starting it would cover them).
+OTHER_WALLPAPER_PROGRAMS = {
+    "awww-daemon": "awww", "swww-daemon": "swww", "swaybg": "swaybg",
+    "wpaperd": "wpaperd", "mpvpaper": "mpvpaper",
+}
+
+
+def session_programs(
+    running: set[str], awww_set_up: bool
+) -> list[tuple[str, tuple[str, ...], str, str]]:
+    """:data:`SESSION_PROGRAMS` with hyprpaper swapped for what draws the wallpaper."""
+    other = next((p for p in OTHER_WALLPAPER_PROGRAMS if p in running), None)
+    if other is None and awww_set_up and "hyprpaper" not in running:
+        other = "awww-daemon"
+    if other is None:
+        return list(SESSION_PROGRAMS)
+    return [
+        (OTHER_WALLPAPER_PROGRAMS[other], (other,), other, "") if p[0] == "hyprpaper" else p
+        for p in SESSION_PROGRAMS
+    ]
+
+
+def session_findings(
+    running: set[str], config_home: Path, notifications_owner: str | None,
+    awww_set_up: bool = False,
+) -> list[Finding]:
     found = []
     ok = []
-    for label, names, start, config in SESSION_PROGRAMS:
+    for label, names, start, config in session_programs(running, awww_set_up):
         if config and not (config_home / config).exists():
             continue  # not something this user set up
         if any(n in running for n in names):
@@ -404,8 +430,12 @@ def _notifications_owner() -> str | None:
 
 
 def check_session() -> list[Finding]:
+    from waybar_toolkit.wallpapers.backend import awww_set_up
+
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return session_findings(_running_commands(), config_home, _notifications_owner())
+    return session_findings(
+        _running_commands(), config_home, _notifications_owner(), awww_set_up()
+    )
 
 
 def start_program(command: str) -> str | None:
