@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
 ### Added
 - Wallpapers: **awww** support. The page uses whichever of hyprpaper and awww is running (or was last set up), applies with `awww img` per monitor or on all of them, and leaves saving to awww, which restores the last wallpaper by itself.
 
