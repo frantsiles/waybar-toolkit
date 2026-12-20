@@ -9,12 +9,14 @@ from waybar_toolkit.keybinds.backend import (
     CAT_MOUSE,
     CAT_WINDOWS,
     CAT_WORKSPACES,
+    display_key_label,
     group_by_category,
     key_label,
     modifier_names,
     parse_binds,
     to_markdown,
 )
+from waybar_toolkit.i18n import set_language
 
 
 def _entry(**kw):
@@ -55,10 +57,46 @@ def test_modifier_names(mask: int, names: tuple[str, ...]) -> None:
         ("XF86AudioRaiseVolume", "Volume up"),
         ("q", "Q"),
         ("F12", "F12"),
+        ("Caps_Lock", "Caps Lock"),
+        ("Delete", "Delete"),
+        ("BackSpace", "Backspace"),
+        ("Home", "Home"),
+        ("End", "End"),
+        ("Prior", "Page Up"),
+        ("Page_Down", "Page Down"),
+        ("Insert", "Insert"),
+        ("slash", "/"),
+        ("comma", ","),
+        ("period", "."),
+        ("mouse:275", "Back button"),
+        ("KP_Enter", "KP Enter"),
     ],
 )
 def test_key_label(key: str, label: str) -> None:
     assert key_label(key) == label
+
+
+@pytest.mark.parametrize(
+    ("key", "label"),
+    [
+        ("Caps_Lock", "Bloq Mayús"),
+        ("Delete", "Supr"),
+        ("BackSpace", "Retroceso"),
+        ("Home", "Inicio"),
+        ("End", "Fin"),
+        ("Page_Up", "Re Pág"),
+        ("Next", "Av Pág"),
+        ("Return", "Intro"),
+        ("slash", "/"),
+        ("F5", "F5"),
+    ],
+)
+def test_display_key_label_in_spanish(key: str, label: str) -> None:
+    set_language("es")
+    try:
+        assert display_key_label(key) == label
+    finally:
+        set_language("en")
 
 
 def test_lua_exec_bind_hides_internal_arg() -> None:

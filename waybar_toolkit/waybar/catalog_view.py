@@ -29,7 +29,7 @@ CSS = """
     font-size: 10px; padding: 1px 6px; border-radius: 6px;
     background-color: alpha(@accent_bg_color, 0.25);
 }
-.cat-missing { font-size: 10px; color: #fab387; }
+.cat-missing { font-size: 10px; color: @warning_color; }
 """
 
 

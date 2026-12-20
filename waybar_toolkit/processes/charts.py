@@ -10,6 +10,9 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
+from waybar_toolkit.utils.theme import hue_palette  # noqa: E402
+from waybar_toolkit.utils.theme import lookup_color as _lookup_color  # noqa: E402
+
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -18,34 +21,8 @@ from gi.repository import Gtk  # noqa: E402
 # Max data points (~2 min at 2s refresh)
 HISTORY_SIZE = 60
 
-# Palette for per-core lines (up to 32 cores)
-_CORE_COLORS = [
-    (0.35, 0.55, 0.95),  # blue
-    (0.90, 0.35, 0.35),  # red
-    (0.35, 0.80, 0.45),  # green
-    (0.95, 0.70, 0.25),  # orange
-    (0.70, 0.40, 0.90),  # purple
-    (0.25, 0.80, 0.80),  # cyan
-    (0.95, 0.50, 0.65),  # pink
-    (0.55, 0.75, 0.30),  # lime
-]
-
-
-def _lookup_color(
-    widget: Gtk.Widget, name: str
-) -> tuple[float, float, float, float]:
-    """Look up a named color from the GTK theme, with fallback."""
-    ctx = widget.get_style_context()
-    found, color = ctx.lookup_color(name)
-    if found:
-        return (color.red, color.green, color.blue, color.alpha)
-    fallbacks = {
-        "window_bg_color": (0.12, 0.12, 0.14, 1.0),
-        "window_fg_color": (0.9, 0.9, 0.92, 1.0),
-        "accent_bg_color": (0.35, 0.55, 0.95, 1.0),
-        "card_bg_color": (0.22, 0.24, 0.28, 1.0),
-    }
-    return fallbacks.get(name, (0.5, 0.5, 0.5, 1.0))
+# Per-core lines get this many hues, rotated from the theme accent
+_CORE_HUES = 8
 
 
 # ---------------------------------------------------------------------------
@@ -128,10 +105,11 @@ class CpuChart(Gtk.DrawingArea):
 
         # Per-core lines (subtle)
         if self._show_per_core and self._core_histories:
+            palette = hue_palette(accent, _CORE_HUES)
             for i, history in enumerate(self._core_histories):
                 if len(history) < 2:
                     continue
-                color = _CORE_COLORS[i % len(_CORE_COLORS)]
+                color = palette[i % len(palette)]
                 cr.set_source_rgba(color[0], color[1], color[2], 0.25)
                 cr.set_line_width(1.0)
                 self._draw_line(cr, history, pad_left, pad_top, chart_w, chart_h)
@@ -225,6 +203,7 @@ class MemChart(Gtk.DrawingArea):
 
         bg = _lookup_color(self, "card_bg_color")
         fg = _lookup_color(self, "window_fg_color")
+        accent = _lookup_color(self, "accent_bg_color")
 
         pad_left = 32
         pad_right = 8
@@ -260,7 +239,7 @@ class MemChart(Gtk.DrawingArea):
 
         # Cached area (subtle)
         if len(self._cached_history) >= 2:
-            cr.set_source_rgba(0.35, 0.80, 0.45, 0.2)
+            cr.set_source_rgba(fg[0], fg[1], fg[2], 0.12)
             self._draw_filled_area(
                 cr, self._cached_history, pad_left, pad_top, chart_w, chart_h
             )
@@ -268,12 +247,12 @@ class MemChart(Gtk.DrawingArea):
         # Used area (prominent)
         if len(self._used_history) >= 2:
             # Fill
-            cr.set_source_rgba(0.90, 0.35, 0.35, 0.25)
+            cr.set_source_rgba(accent[0], accent[1], accent[2], 0.2)
             self._draw_filled_area(
                 cr, self._used_history, pad_left, pad_top, chart_w, chart_h
             )
             # Line
-            cr.set_source_rgba(0.90, 0.35, 0.35, 0.9)
+            cr.set_source_rgba(accent[0], accent[1], accent[2], 0.9)
             cr.set_line_width(2.0)
             self._draw_line(
                 cr, self._used_history, pad_left, pad_top, chart_w, chart_h

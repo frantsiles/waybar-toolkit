@@ -31,7 +31,7 @@ CSS = """
 .su-off { color: alpha(@window_fg_color, 0.45); }
 .su-state { font-size: 10px; color: alpha(@window_fg_color, 0.6); }
 .su-dot { font-size: 12px; min-width: 16px; }
-.su-running { color: #a6e3a1; }
+.su-running { color: @success_color; }
 .su-stopped { color: alpha(@window_fg_color, 0.35); }
 .su-empty { font-size: 12px; color: alpha(@window_fg_color, 0.55); padding: 16px; }
 .status-bar { font-size: 11px; color: alpha(@window_fg_color, 0.6); }
