@@ -71,11 +71,11 @@ CSS = """
     background-color: lighter(@card_bg_color);
 }
 .danger-button {
-    background-color: #c0392b;
-    color: white;
+    background-color: @destructive_bg_color;
+    color: @destructive_fg_color;
 }
 .danger-button:hover {
-    background-color: #e74c3c;
+    background-color: mix(@destructive_bg_color, @window_fg_color, 0.15);
 }
 .status-bar {
     background-color: @headerbar_bg_color;
@@ -138,10 +138,10 @@ CSS = """
     border-radius: 4px;
 }
 .cpu-high {
-    color: #e74c3c;
+    color: @error_color;
 }
 .cpu-medium {
-    color: #f39c12;
+    color: @warning_color;
 }
 .app-title { font-size: 12px; font-weight: bold; }
 .app-sub { font-size: 11px; color: alpha(@window_fg_color, 0.55); }

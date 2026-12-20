@@ -39,6 +39,32 @@ _KEY_NAMES = {
     "space": N_("Space"),
     "tab": N_("Tab"),
     "print": N_("Print"),
+    "caps_lock": N_("Caps Lock"),
+    "num_lock": N_("Num Lock"),
+    "scroll_lock": N_("Scroll Lock"),
+    "delete": N_("Delete"),
+    "backspace": N_("Backspace"),
+    "insert": N_("Insert"),
+    "home": N_("Home"),
+    "end": N_("End"),
+    "page_up": N_("Page Up"),
+    "prior": N_("Page Up"),
+    "page_down": N_("Page Down"),
+    "next": N_("Page Down"),
+    "menu": N_("Menu"),
+    "pause": N_("Pause"),
+    "slash": "/",
+    "backslash": "\\",
+    "comma": ",",
+    "period": ".",
+    "minus": "-",
+    "plus": "+",
+    "equal": "=",
+    "semicolon": ";",
+    "apostrophe": "'",
+    "grave": "`",
+    "bracketleft": "[",
+    "bracketright": "]",
     "left": "←",
     "right": "→",
     "up": "↑",
@@ -46,6 +72,8 @@ _KEY_NAMES = {
     "mouse:272": N_("Left click"),
     "mouse:273": N_("Right click"),
     "mouse:274": N_("Middle click"),
+    "mouse:275": N_("Back button"),
+    "mouse:276": N_("Forward button"),
     "mouse_down": N_("Scroll down"),
     "mouse_up": N_("Scroll up"),
     "xf86audioraisevolume": N_("Volume up"),
@@ -56,6 +84,7 @@ _KEY_NAMES = {
     "xf86audiopause": N_("Pause"),
     "xf86audionext": N_("Next track"),
     "xf86audioprev": N_("Previous track"),
+    "xf86audiostop": N_("Stop playback"),
     "xf86monbrightnessup": N_("Brightness up"),
     "xf86monbrightnessdown": N_("Brightness down"),
 }
@@ -193,6 +222,8 @@ def key_label(key: str) -> str:
         return f"Mouse button {key.split(':', 1)[1]}"
     if len(key) == 1:
         return key.upper()
+    # Unknown keysyms such as "KP_Enter" or "XF86Calculator"
+    key = key.replace("_", " ")
     return key[:1].upper() + key[1:]
 
 

@@ -13,28 +13,9 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 from waybar_toolkit.i18n import _  # noqa: E402
 from waybar_toolkit.monitors.backend import Monitor  # noqa: E402
 from waybar_toolkit.monitors.layout import fit_rects  # noqa: E402
+from waybar_toolkit.utils.theme import lookup_color as _lookup_color  # noqa: E402
 
 CANVAS_PADDING = 40
-
-# Fallback colors (used when theme colors are unavailable)
-_FALLBACKS = {
-    "window_bg_color": (0.12, 0.12, 0.14, 1.0),
-    "window_fg_color": (0.9, 0.9, 0.92, 1.0),
-    "accent_bg_color": (0.35, 0.55, 0.95, 1.0),
-    "card_bg_color": (0.22, 0.24, 0.28, 1.0),
-    "borders": (0.4, 0.42, 0.48, 1.0),
-    "shade_color": (0.0, 0.0, 0.0, 0.36),
-}
-
-
-def _lookup_color(widget: Gtk.Widget, name: str) -> tuple[float, float, float, float]:
-    """Look up a named color from the GTK theme, with fallback."""
-    ctx = widget.get_style_context()
-    found, color = ctx.lookup_color(name)
-    if found:
-        return (color.red, color.green, color.blue, color.alpha)
-    return _FALLBACKS.get(name, (0.5, 0.5, 0.5, 1.0))
-
 
 def _rgba(color: tuple, alpha: float | None = None) -> tuple[float, float, float, float]:
     """Return (r, g, b, a) — optionally override alpha."""
@@ -268,7 +249,7 @@ class MonitorCanvas(Gtk.DrawingArea):
 
             # Drop shadow for dragged monitor
             if is_dragged:
-                cr.set_source_rgba(0, 0, 0, 0.25)
+                cr.set_source_rgba(*_lookup_color(self, "shade_color"))
                 _rounded_rect(cr, rx + 4, ry + 4, rw, rh, 8)
                 cr.fill()
 

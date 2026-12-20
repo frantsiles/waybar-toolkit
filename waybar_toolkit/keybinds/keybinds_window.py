@@ -24,33 +24,56 @@ from waybar_toolkit.utils.page import Page  # noqa: E402
 logger = logging.getLogger(__name__)
 
 CSS = """
+/* Only theme colors, so the page follows the user's GTK theme and accent */
+.kb-row {
+    padding: 7px 10px;
+    border-radius: 8px;
+}
+.kb-row:hover {
+    background-color: alpha(@window_fg_color, 0.04);
+}
 .keycap {
     font-family: monospace;
     font-size: 11px;
     font-weight: bold;
-    padding: 2px 7px;
-    border-radius: 5px;
-    background-color: alpha(@window_fg_color, 0.08);
-    border: 1px solid alpha(@window_fg_color, 0.15);
+    min-width: 14px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: @window_fg_color;
+    background-color: alpha(@window_fg_color, 0.06);
+    border: 1px solid alpha(@window_fg_color, 0.12);
+    border-bottom-width: 2px;
 }
 .keycap-plus {
     font-size: 10px;
-    color: alpha(@window_fg_color, 0.45);
+    color: alpha(@window_fg_color, 0.35);
+}
+.kb-category-row {
+    margin: 18px 10px 4px 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid alpha(@window_fg_color, 0.08);
 }
 .kb-category {
     font-weight: bold;
     font-size: 12px;
-    color: alpha(@window_fg_color, 0.7);
-    padding: 14px 4px 4px 4px;
+    letter-spacing: 0.04em;
+    color: @accent_color;
 }
-.kb-summary { font-size: 13px; }
+.kb-count {
+    font-size: 11px;
+    color: alpha(@window_fg_color, 0.45);
+}
+.kb-summary {
+    font-size: 13px;
+    color: @window_fg_color;
+}
 .kb-missing {
     font-size: 13px;
     font-style: italic;
     color: alpha(@window_fg_color, 0.5);
 }
 .kb-flags {
-    font-size: 10px;
+    font-size: 11px;
     color: alpha(@window_fg_color, 0.5);
 }
 .kb-hint {
@@ -138,9 +161,9 @@ class KeybindsPage(Page):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
-        self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        self._list.set_margin_start(12)
-        self._list.set_margin_end(12)
+        self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._list.set_margin_start(8)
+        self._list.set_margin_end(8)
         self._list.set_margin_bottom(12)
         scroll.set_child(self._list)
         self.append(scroll)
@@ -155,7 +178,8 @@ class KeybindsPage(Page):
 
     def _keycaps(self, bind: Keybind) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        box.set_size_request(230, -1)
+        box.set_size_request(240, -1)
+        box.set_valign(Gtk.Align.CENTER)
         parts = [*bind.modifiers, bind.display_key_label]
         for i, part in enumerate(parts):
             if i:
@@ -168,28 +192,47 @@ class KeybindsPage(Page):
         return box
 
     def _row(self, bind: Keybind) -> Gtk.Widget:
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        row.set_margin_top(3)
-        row.set_margin_bottom(3)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        row.add_css_class("kb-row")
         row.append(self._keycaps(bind))
 
-        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         text.set_hexpand(True)
+        text.set_valign(Gtk.Align.CENTER)
         summary = Gtk.Label(label=bind.display_summary, xalign=0)
         summary.set_wrap(True)
         summary.add_css_class("kb-summary" if bind.has_description else "kb-missing")
         text.append(summary)
-        # Without a description the summary already names the dispatcher
-        details = [bind.dispatcher] if bind.has_description else []
+        # The description says what the bind does; the dispatcher behind it
+        # (e.g. "exec_cmd") is technical, so it only goes in the tooltip.
+        if bind.has_description:
+            row.set_tooltip_text(
+                _("Hyprland dispatcher: {name}").format(
+                    name=f"{bind.dispatcher} {bind.arg}".strip()
+                )
+            )
+        details = []
         if bind.submap:
             details.append(_("submap: {name}").format(name=bind.submap))
         details.extend(bind.display_flags)
         if details:
             flags = Gtk.Label(label=" · ".join(details), xalign=0)
+            flags.set_wrap(True)
             flags.add_css_class("kb-flags")
             text.append(flags)
         row.append(text)
         return row
+
+    def _category_header(self, category: str, count: int) -> Gtk.Widget:
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        header.add_css_class("kb-category-row")
+        name = Gtk.Label(label=_(category), xalign=0)
+        name.add_css_class("kb-category")
+        header.append(name)
+        number = Gtk.Label(label=str(count), xalign=0)
+        number.add_css_class("kb-count")
+        header.append(number)
+        return header
 
     # ------------------------------------------------------------------
     # Data
@@ -231,9 +274,7 @@ class KeybindsPage(Page):
 
         visible = self._visible_binds()
         for category, items in group_by_category(visible):
-            header = Gtk.Label(label=f"{_(category)}  ({len(items)})", xalign=0)
-            header.add_css_class("kb-category")
-            self._list.append(header)
+            self._list.append(self._category_header(category, len(items)))
             for bind in items:
                 self._list.append(self._row(bind))
 

@@ -32,8 +32,8 @@ CSS = """
 .rs-line { font-size: 11px; color: alpha(@window_fg_color, 0.7); }
 .rs-legend { font-size: 11px; }
 .rs-dot-accent { color: @accent_bg_color; }
-.rs-dot-green { color: rgb(89, 204, 115); }
-.rs-dot-orange { color: rgb(242, 158, 64); }
+.rs-dot-green { color: @success_color; }
+.rs-dot-orange { color: @warning_color; }
 """
 
 _BATTERY_STATUS = {

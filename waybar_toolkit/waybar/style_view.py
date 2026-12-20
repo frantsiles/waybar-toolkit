@@ -16,7 +16,7 @@ from waybar_toolkit.waybar.config_backend import WaybarConfig  # noqa: E402
 
 CSS = """
 .style-editor { font-family: monospace; font-size: 12px; }
-.style-issues { font-size: 11px; color: #fab387; }
+.style-issues { font-size: 11px; color: @warning_color; }
 .style-ok { font-size: 11px; color: alpha(@window_fg_color, 0.6); }
 """
 

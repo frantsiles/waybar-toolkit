@@ -12,12 +12,12 @@ from gi.repository import Gtk  # noqa: E402
 
 from waybar_toolkit.processes.charts import HISTORY_SIZE, _lookup_color, _rounded_rect  # noqa: E402
 
-# (r, g, b) per series; the first one is filled
+# Theme color per series name; the first series is filled
 COLORS = {
-    "accent": None,  # theme accent
-    "green": (0.35, 0.80, 0.45),
-    "orange": (0.95, 0.62, 0.25),
-    "pink": (0.95, 0.50, 0.65),
+    "accent": "accent_bg_color",
+    "green": "success_color",
+    "orange": "warning_color",
+    "pink": "error_color",
 }
 
 
@@ -52,11 +52,8 @@ class SeriesChart(Gtk.DrawingArea):
         return max(self._floor, peak * 1.15)
 
     def _rgb(self, name: str) -> tuple[float, float, float]:
-        rgb = COLORS.get(name)
-        if rgb is None:
-            r, g, b, _a = _lookup_color(self, "accent_bg_color")
-            return (r, g, b)
-        return rgb
+        r, g, b, _a = _lookup_color(self, COLORS.get(name, "accent_bg_color"))
+        return (r, g, b)
 
     def _draw(self, _area, cr, width: int, height: int) -> None:
         bg = _lookup_color(self, "card_bg_color")
