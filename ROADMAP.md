@@ -13,7 +13,7 @@ salen de revisar proyectos parecidos: hyprKCS, nwg-shell (nwg-displays,
 nwg-look, nwg-panel), HyprMod, Hyprland Settings de ML4W, Better Control,
 Waypaper y vsWaybar Studio.
 
-## Estado actual (v0.13.0)
+## Estado actual (v0.14.0)
 
 | Módulo | Qué hace |
 |---|---|

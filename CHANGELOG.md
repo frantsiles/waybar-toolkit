@@ -1,6 +1,8 @@
 # Changelog
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-19
+
 ### Changed
 - The whole interface takes its colors from the GTK theme, so it follows the system accent and palette instead of fixed colors: the CPU/RAM charts, per-core lines (hues rotated from the accent), Resources chart series and legend dots, the Processes kill button and CPU warnings, Startup's running mark, Waybar's style and catalog warnings, and the Monitors drag shadow. A test keeps fixed colors out of the CSS.
 - Keybinds page: cleaner layout. Each row no longer repeats the technical dispatcher name (`exec_cmd`) under a bind that has a description; it is in the row's tooltip. Flags such as *works when locked* stay. Category headings use the theme accent with a thin rule and the count beside them, rows have more room and a hover highlight, and keys look like keycaps.
