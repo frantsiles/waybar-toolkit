@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from waybar_toolkit.i18n import set_language
 from waybar_toolkit.keybinds.backend import (
     CAT_APPS,
     CAT_FOCUS,
@@ -16,7 +17,6 @@ from waybar_toolkit.keybinds.backend import (
     parse_binds,
     to_markdown,
 )
-from waybar_toolkit.i18n import set_language
 
 
 def _entry(**kw):
